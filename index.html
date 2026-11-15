@@ -146,14 +146,16 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
 .gabarito th { background: #EEF3FC; font-family: var(--display); }
 .gabarito td.n { font-family: var(--mono); font-weight: 700; width: 3.2em; }
 .gabarito td.tema { color: #4E5F7C; font-size: .85rem; }
+@media (max-width: 520px) { .gabarito .vl { display: none; } .gabarito th { text-align: center; } table.gabarito { font-size: .76rem; } .gabarito th, .gabarito td { padding: 6px 5px; } .gabarito td.tema { font-size: .72rem; line-height: 1.2; } .gabarito td.n { width: 2.2em; } }
 
 .barra { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+@media (max-width: 520px) { .barra .btn { flex: 1 1 100%; } .pe { font-size: .7rem; } }
 .dica { margin: 10px 0 0; }
 .cta, .leadbox { grid-template-columns: minmax(0, 1fr); margin-top: 22px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--surface); padding: 20px; display: grid; gap: 12px; box-shadow: 6px 6px 0 var(--hl); }
 .cta h3, .leadbox h3 { font-size: 1.35rem; font-weight: 800; }
 .cta p, .leadbox p { margin: 0; color: var(--muted); max-width: 58ch; }
 .cta[hidden], .leadbox[hidden] { display: none; }
-.avisonav { margin-top: 18px; padding: 14px 16px; border: 1.5px solid #0F2547; border-radius: 12px; background: #FFD23F; color: #0F2547; font-weight: 600; line-height: 1.4; }
+.avisonav { margin-top: 16px; padding: 12px 14px; font-size: .95rem; border: 1.5px solid #0F2547; border-radius: 12px; background: #FFD23F; color: #0F2547; font-weight: 600; line-height: 1.4; }
 .avisonav[hidden] { display: none; }
 .linkbtn { background: none; border: 0; padding: 4px 2px; font: inherit; font-weight: 700; color: var(--brand); text-decoration: underline; cursor: pointer; min-height: 32px; }
 .avisonav b { font-weight: 800; }
@@ -196,8 +198,8 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
   <header class="no-print">
     <p class="marca"><b>Mathematicando</b> · Prof. Marcelo</p>
     <h1>Gerador de provas com versões diferentes</h1>
-    <p class="lead">Escolha os temas e receba as versões A, B, C e D com gabarito, prontas para imprimir. Cada aluno resolve números diferentes, e a mesma prova pode ser refeita com o código.</p>
-    <div class="avisonav" id="avisoNav" role="note" hidden><b>Você está no navegador do Instagram, que nem sempre salva arquivos.</b> Para baixar o PDF, toque nos três pontinhos (⋮) no canto superior e escolha <b>Abrir no navegador</b>.</div>
+    <p class="lead">Escolha os temas e receba as versões A, B, C e D com gabarito, em PDF para enviar ou imprimir. Cada aluno resolve números diferentes, e a mesma prova pode ser refeita com o código.</p>
+    <div class="avisonav" id="avisoNav" role="note" hidden><b>Você está no navegador do Instagram.</b> Para baixar o PDF, toque nos três pontinhos no canto superior direito e escolha <b>Abrir no navegador</b>.</div>
   </header>
 
   <div class="layout">
@@ -1289,7 +1291,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       '<footer class="pe"><span>Código ' + code.toUpperCase() + ' · Versão ' + ver.letra + '</span>' + (h.marca ? '<span>' + esc(CONFIG.MARCA) + '</span>' : '') + '</footer></section>';
   }
   function folhaGabarito(code, h) {
-    var head = '<tr><th>Nº</th><th>Tema</th>' + exam.versions.map(function (v) { return '<th>Versão ' + v.letra + '</th>'; }).join('') + '</tr>';
+    var head = '<tr><th>Nº</th><th>Tema</th>' + exam.versions.map(function (v) { return '<th><span class="vl">Versão </span>' + v.letra + '</th>'; }).join('') + '</tr>';
     var rows = exam.plan.map(function (p, i) {
       return '<tr><td class="n">' + (i + 1) + '</td><td class="tema">' + esc(exam.versions[0].qs[i].tema) + '</td>' +
         exam.versions.map(function (v) { return '<td>' + v.qs[i].a + '</td>'; }).join('') + '</tr>';
@@ -1366,7 +1368,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     }
     function imprimir(modo) {
-      if (NAV_INTERNO) { irAoAviso('Abra no navegador para imprimir: toque nos ⋮ no topo.'); return; }
+      if (NAV_INTERNO) { irAoAviso('Abra no navegador para imprimir: toque nos três pontinhos no topo.'); return; }
       document.body.dataset.print = modo;
       try { window.print(); } catch (e) { toast('Use Ctrl+P para imprimir.'); }
     }
@@ -1386,11 +1388,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       if (podeCompartilhar) {
         navigator.share({ files: [arquivo], title: nome }).catch(function (e) {
           if (e && e.name === 'AbortError') return;
-          if (NAV_INTERNO) { irAoAviso('Abra no navegador para baixar o PDF: toque nos ⋮ no topo.'); } else { salvarArquivo(blob, nome); }
+          if (NAV_INTERNO) { irAoAviso('Abra no navegador para baixar o PDF: toque nos três pontinhos no topo.'); } else { salvarArquivo(blob, nome); }
         });
         return;
       }
-      if (NAV_INTERNO) { irAoAviso('Abra no navegador para baixar o PDF: toque nos ⋮ no topo.'); return; }
+      if (NAV_INTERNO) { irAoAviso('Abra no navegador para baixar o PDF: toque nos três pontinhos no topo.'); return; }
       salvarArquivo(blob, nome);
     }
     function gerarPdf(tipo) {
