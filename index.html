@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de Provas</title>
+<meta name="description" content="Gere provas de matemática com versões diferentes para cada aluno, com gabarito, prontas para imprimir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Direção: caderno quadriculado. Papel azulado com malha, tinta azul-marinho, marca-texto amarelo, margem vermelha só na folha. */
+:root {
+  --bg: #F3F6FC;
+  --surface: #FFFFFF;
+  --ink: #0F2547;
+  --muted: #4E5F7C;
+  --line: #C9D5E8;
+  --grid: #DDE6F4;
+  --brand: #1D4ED8;
+  --on-brand: #FFFFFF;
+  --hl: #FFD23F;
+  --margin: #E5484D;
+  --display: 'Bricolage Grotesque', 'Trebuchet MS', system-ui, sans-serif;
+  --body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1222; --surface: #121C33; --ink: #E7EEFB; --muted: #9AABC8; --line: #2A3A5C; --grid: #15213B;
+    --brand: #6B93FF; --on-brand: #081029; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1222; --surface: #121C33; --ink: #E7EEFB; --muted: #9AABC8; --line: #2A3A5C; --grid: #15213B;
+  --brand: #6B93FF; --on-brand: #081029; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background-color: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.5;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.app { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.1; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* ---------- topo ---------- */
+.marca { font-weight: 700; font-size: .9rem; letter-spacing: .02em; color: var(--muted); margin: 0 0 10px; }
+.marca b { background: linear-gradient(transparent 55%, var(--hl) 55%); color: var(--ink); padding: 0 .15em; }
+h1 { font-size: clamp(1.9rem, 5.4vw, 3.1rem); font-weight: 800; letter-spacing: -.02em; max-width: 18ch; }
+.lead { max-width: 60ch; color: var(--muted); margin: 12px 0 0; font-size: 1.08rem; }
+
+/* ---------- layout ---------- */
+.layout { display: grid; grid-template-columns: minmax(290px, 350px) 1fr; gap: 24px; margin-top: 28px; align-items: start; }
+@media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+.painel { background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 18px; position: sticky; top: 12px; }
+@media (max-width: 880px) { .painel { position: static; } }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend, .rot { font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 0; margin-bottom: 8px; display: block; }
+
+/* temas */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip span { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border: 1.5px solid var(--line); border-radius: 999px; cursor: pointer; font-weight: 600; background: var(--surface); }
+.chip input:checked + span { background: var(--hl); border-color: var(--hl); color: #0F2547; }
+.chip input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+/* controles numéricos */
+.trio { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.stepper button { width: 44px; height: 44px; border: 0; background: transparent; font-size: 1.3rem; cursor: pointer; }
+.stepper button:hover { background: var(--grid); }
+.stepper output { min-width: 3ch; text-align: center; font-family: var(--mono); font-weight: 700; }
+.seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { padding: 10px 16px; min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; font-weight: 600; border-right: 1.5px solid var(--line); }
+.seg label:last-of-type { border-right: 0; }
+.seg input:checked + label { background: var(--ink); color: var(--bg); }
+.seg input:focus-visible + label { outline: 3px solid var(--brand); outline-offset: -3px; }
+
+/* cabeçalho */
+details { border-top: 1.5px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; font-weight: 700; }
+.campos { display: grid; gap: 10px; margin-top: 12px; }
+.campos label { font-size: .85rem; color: var(--muted); font-weight: 600; display: grid; gap: 4px; }
+.campos input[type=text] { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); min-height: 44px; }
+.check { display: flex !important; grid-template-columns: none; align-items: center; gap: 10px; }
+.check input { width: 20px; height: 20px; accent-color: var(--brand); }
+
+/* botões */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border-radius: 10px; border: 1.5px solid var(--ink); background: var(--surface); font-weight: 700; cursor: pointer; text-decoration: none; color: var(--ink); }
+.btn:hover { background: var(--grid); }
+.btn.primario { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.btn.primario:hover { filter: brightness(1.08); background: var(--brand); }
+.btn.destaque { background: var(--hl); border-color: var(--hl); color: #0F2547; }
+.btn.destaque:hover { background: var(--hl); filter: brightness(.96); }
+
+/* código */
+.codigo { display: grid; gap: 8px; }
+.codigo-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.codigo code { font-family: var(--mono); font-weight: 700; font-size: .95rem; background: var(--bg); border: 1.5px dashed var(--line); border-radius: 8px; padding: 8px 10px; word-break: break-all; flex: 1 1 160px; }
+.abrir { display: flex; gap: 8px; }
+.abrir input { flex: 1; min-width: 0; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); font-family: var(--mono); min-height: 44px; }
+.pequeno { font-size: .85rem; color: var(--muted); margin: 0; }
+
+/* ---------- palco ---------- */
+.abas { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+.abas button { flex: none; min-height: 44px; padding: 8px 16px; border: 1.5px solid var(--line); border-bottom-width: 3px; border-radius: 10px 10px 0 0; background: var(--surface); font-weight: 700; cursor: pointer; }
+.abas button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.abas button.gab[aria-selected="true"] { background: var(--hl); color: #0F2547; border-color: var(--hl); }
+
+.folha { display: none; background: #fff; color: #0B1B33; border: 1.5px solid var(--line); border-radius: 4px; padding: 28px 26px 18px 44px; position: relative;
+  box-shadow: 0 10px 30px -18px rgba(15, 37, 71, .45); }
+.folha.ativa { display: block; }
+.folha::before { content: ''; position: absolute; left: 30px; top: 0; bottom: 0; width: 2px; background: var(--margin); opacity: .55; }
+.cab-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.cab-top strong { font-family: var(--display); font-size: 1.05rem; }
+.tag { font-family: var(--mono); font-weight: 700; font-size: .85rem; background: var(--hl); color: #0F2547; padding: 2px 10px; border-radius: 6px; white-space: nowrap; }
+.folha h2 { font-size: 1.5rem; margin: 6px 0 12px; font-weight: 800; }
+.cab-meta, .cab-aluno { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .92rem; margin-bottom: 8px; }
+.cp { display: inline-flex; align-items: flex-end; gap: 6px; }
+.cp-l { font-weight: 700; }
+.cp-v { min-width: 6.5em; border-bottom: 1.2px solid #0B1B33; padding: 0 4px; min-height: 1.3em; }
+.cp.larga .cp-v { min-width: 15em; }
+.aviso { font-size: .85rem; color: #34466B; border-top: 1.5px solid #0B1B33; padding-top: 8px; margin: 10px 0 14px; }
+.questoes { list-style: none; margin: 0; padding: 0; counter-reset: q; display: grid; gap: 4px; }
+.questoes li { counter-increment: q; break-inside: avoid; page-break-inside: avoid; padding: 8px 0 0; }
+.enun { display: flex; gap: 10px; font-size: 1.05rem; line-height: 1.5; }
+.enun::before { content: counter(q); flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; background: #0B1B33; color: #fff; display: inline-grid; place-items: center; font-weight: 700; font-size: .85rem; margin-top: .1em; }
+.resolucao { height: var(--res, 2.6cm); margin-left: 2.8em;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(.85cm - 1px), #C5D0E4 calc(.85cm - 1px), #C5D0E4 .85cm);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.eq { font-family: var(--mono); font-weight: 700; font-size: 1.12em; white-space: nowrap; background: #F1F5FD; padding: 1px 8px; border-radius: 6px; margin-left: 2px; }
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 .2em; line-height: 1.15; font-size: .95em; }
+.frac .n { border-bottom: 1.6px solid currentColor; padding: 0 .3em; }
+.frac .d { padding: 0 .3em; }
+.pe { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid #C5D0E4; margin-top: 14px; padding-top: 8px; font-size: .78rem; color: #4E5F7C; font-family: var(--mono); }
+
+table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; margin-top: 8px; }
+.gabarito th, .gabarito td { border: 1.2px solid #AEBCD6; padding: 6px 10px; text-align: left; vertical-align: middle; }
+.gabarito th { background: #EEF3FC; font-family: var(--display); }
+.gabarito td.n { font-family: var(--mono); font-weight: 700; width: 3.2em; }
+.gabarito td.tema { color: #4E5F7C; font-size: .85rem; }
+
+.barra { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.dica { margin: 10px 0 0; }
+.cta, .leadbox { margin-top: 22px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--surface); padding: 20px; display: grid; gap: 12px; box-shadow: 6px 6px 0 var(--hl); }
+.cta h3, .leadbox h3 { font-size: 1.35rem; font-weight: 800; }
+.cta p, .leadbox p { margin: 0; color: var(--muted); max-width: 58ch; }
+.cta[hidden], .leadbox[hidden] { display: none; }
+.leadbox form { display: flex; gap: 8px; flex-wrap: wrap; }
+.leadbox input[type=email] { flex: 1 1 220px; min-width: 0; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); min-height: 46px; }
+.rodape { margin-top: 28px; color: var(--muted); font-size: .88rem; max-width: 70ch; }
+
+#toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10; max-width: 92vw; text-align: center; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
+
+@media (max-width: 560px) {
+  .folha { padding: 20px 14px 14px 30px; }
+  .folha::before { left: 18px; }
+  .cp.larga .cp-v { min-width: 9em; }
+}
+
+/* ---------- impressão ---------- */
+@page { size: A4; margin: 14mm 14mm 16mm 18mm; }
+@media print {
+  html, body { background: #fff !important; }
+  body { background-image: none !important; font-size: 12pt; }
+  .app { max-width: none; padding: 0; }
+  .no-print, #toast { display: none !important; }
+  .layout { display: block; margin: 0; }
+  .folha { display: none !important; border: 0; box-shadow: none; border-radius: 0; padding: 0 0 0 10mm; break-after: page; page-break-after: always; }
+  .folha:last-of-type { break-after: auto; page-break-after: auto; }
+  .folha.prova { display: block !important; }
+  body[data-print="gabarito"] .folha.prova { display: none !important; }
+  body[data-print="gabarito"] .folha.gab { display: block !important; }
+  .cp.larga .cp-v { min-width: 9.5em; }
+  .folha h2 { margin: 4px 0 8px; }
+  .folha::before { left: 3mm; opacity: .5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tag, .eq, .gabarito th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body data-print="">
+<div class="app">
+  <header class="no-print">
+    <p class="marca"><b>Mathematicando</b> · Prof. Marcelo</p>
+    <h1>Gerador de provas com versões diferentes</h1>
+    <p class="lead">Escolha os temas e receba as versões A, B, C e D com gabarito, prontas para imprimir. Cada aluno resolve números diferentes, e a mesma prova pode ser refeita com o código.</p>
+  </header>
+
+  <div class="layout">
+    <section class="painel no-print" aria-label="Configuração da prova">
+      <fieldset>
+        <legend>Temas</legend>
+        <div class="chips" id="chips"></div>
+      </fieldset>
+
+      <div class="trio">
+        <div>
+          <span class="rot" id="rotN">Questões por prova</span>
+          <div class="stepper" role="group" aria-labelledby="rotN">
+            <button type="button" id="nMenos" aria-label="Menos uma questão">&minus;</button>
+            <output id="nOut" aria-live="polite">6</output>
+            <button type="button" id="nMais" aria-label="Mais uma questão">+</button>
+          </div>
+        </div>
+        <div>
+          <span class="rot" id="rotV">Versões</span>
+          <div class="seg" role="radiogroup" aria-labelledby="rotV" id="segV"></div>
+        </div>
+        <div>
+          <span class="rot" id="rotL">Nível</span>
+          <div class="seg" role="radiogroup" aria-labelledby="rotL" id="segL"></div>
+        </div>
+      </div>
+
+      <details>
+        <summary>Cabeçalho da prova</summary>
+        <div class="campos">
+          <label for="fTitulo">Título<input type="text" id="fTitulo" value="Avaliação de Matemática" autocomplete="off"></label>
+          <label for="fEscola">Escola<input type="text" id="fEscola" autocomplete="organization"></label>
+          <label for="fProf">Professor(a)<input type="text" id="fProf" autocomplete="name"></label>
+          <label for="fTurma">Turma<input type="text" id="fTurma" autocomplete="off"></label>
+          <label for="fData">Data<input type="text" id="fData" placeholder="__/__/____" autocomplete="off"></label>
+          <label class="check" for="fMarca"><input type="checkbox" id="fMarca" checked> Mostrar a marca no rodapé da prova</label>
+        </div>
+      </details>
+
+      <button type="button" class="btn primario" id="sortear">Sortear novas questões</button>
+
+      <div class="codigo">
+        <span class="rot">Código desta prova</span>
+        <div class="codigo-linha">
+          <code id="codigo">-</code>
+          <button type="button" class="btn" id="copiar">Copiar link</button>
+        </div>
+        <p class="pequeno">Com o código você refaz exatamente as mesmas versões e o mesmo gabarito.</p>
+        <div class="abrir">
+          <input type="text" id="abrir" placeholder="Colar um código" aria-label="Colar um código de prova" autocomplete="off" spellcheck="false">
+          <button type="button" class="btn" id="abrirBtn">Abrir</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="palco" aria-label="Prévia da prova">
+      <div class="abas no-print" role="tablist" id="abas" aria-label="Versões da prova"></div>
+      <div id="folhas"></div>
+
+      <div class="barra no-print">
+        <button type="button" class="btn primario" id="impProvas">Imprimir provas</button>
+        <button type="button" class="btn destaque" id="impGab">Imprimir gabarito</button>
+        <a class="btn" id="zap" href="#" target="_blank" rel="noopener">Enviar a um colega</a>
+      </div>
+      <p class="pequeno dica no-print">Se a impressão não abrir, use Ctrl+P no computador ou o menu do navegador no celular. Escolha papel A4.</p>
+
+      <aside class="cta no-print" aria-labelledby="ctaTitulo">
+        <h3 id="ctaTitulo">Prova aplicada. E as notas?</h3>
+        <p>O Caderno do Dia reúne suas turmas, atividades e notas em um só lugar, no celular ou no computador.</p>
+        <div><a class="btn primario" id="ctaLink" href="#" target="_blank" rel="noopener">Conhecer o Caderno do Dia</a></div>
+      </aside>
+
+      <aside class="leadbox no-print" id="leadBox" hidden aria-labelledby="leadTitulo">
+        <h3 id="leadTitulo">Receba novos modelos de questões</h3>
+        <p>Deixe seu e-mail e avisamos quando entrarem novos temas. Usamos o e-mail só para isso.</p>
+        <form id="leadForm">
+          <label for="leadEmail" class="rot" style="margin:0;width:100%">Seu e-mail</label>
+          <input type="email" id="leadEmail" required autocomplete="email" placeholder="voce@exemplo.com">
+          <button type="submit" class="btn primario">Quero receber</button>
+        </form>
+      </aside>
+    </section>
+  </div>
+
+  <p class="rodape no-print">Os gabaritos são calculados automaticamente a partir dos números sorteados. Confira antes de aplicar a prova. As questões são geradas por regras próprias e não reproduzem provas oficiais.</p>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* core.js - motor matemático do gerador de provas (sem DOM, testável em Node) */
+(function (root) {
+  'use strict';
+  const MINUS = '−';
+  const NBSP = ' ';
+
+  /* ------------------------------------------------------------ aleatoriedade determinística */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function mix() {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < arguments.length; i++) {
+      h ^= (arguments[i] | 0) + 0x9e3779b9;
+      h = Math.imul(h, 16777619);
+      h ^= h >>> 13;
+      h = Math.imul(h, 0x85ebca6b);
+      h ^= h >>> 16;
+    }
+    return h >>> 0;
+  }
+  function makeRng(seed) {
+    const f = mulberry32(seed);
+    return {
+      int: (a, b) => a + Math.floor(f() * (b - a + 1)),
+      pick: (arr) => arr[Math.floor(f() * arr.length)],
+      shuffle: (arr) => {
+        const x = arr.slice();
+        for (let i = x.length - 1; i > 0; i--) {
+          const j = Math.floor(f() * (i + 1));
+          const t = x[i]; x[i] = x[j]; x[j] = t;
+        }
+        return x;
+      },
+    };
+  }
+
+  /* ------------------------------------------------------------ formatação pt-BR */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a || 1; }
+  function group(i) { return i.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function num(x) {
+    const r = Math.round(x * 100) / 100;
+    const s = Math.abs(r).toFixed(2).replace(/\.?0+$/, '');
+    const parts = s.split('.');
+    return (r < 0 ? MINUS : '') + group(parts[0]) + (parts[1] ? ',' + parts[1] : '');
+  }
+  function brl(x) {
+    const r = Math.round(x * 100) / 100;
+    const p = Math.abs(r).toFixed(2).split('.');
+    return 'R$' + NBSP + (r < 0 ? MINUS : '') + group(p[0]) + ',' + p[1];
+  }
+  function F(n, d) { return '<span class="frac"><span class="n">' + n + '</span><span class="d">' + d + '</span></span>'; }
+  function Fs(n, d) { const g = gcd(n, d); n /= g; d /= g; return d === 1 ? String(n) : F(n, d); }
+  function lin(a, b) {
+    let s = (a === 1 ? '' : a) + 'x';
+    if (b > 0) s += ' + ' + b; else if (b < 0) s += ' ' + MINUS + ' ' + (-b);
+    return s;
+  }
+  function eq(l, r) { return '<span class="eq">' + l + ' = ' + r + '</span>'; }
+  function sgn(n) { return n < 0 ? MINUS + (-n) : String(n); }
+  function nonzero(r, a, b) { let v = 0; while (v === 0) v = r.int(a, b); return v; }
+  function divisors(n) { const d = []; for (let i = 1; i <= n; i++) if (n % i === 0) d.push(i); return d; }
+
+  /* ------------------------------------------------------------ geradores por tema e nível */
+  const TOPICS = [
+    {
+      id: 'perc', nome: 'Porcentagem',
+      gens: {
+        1: [
+          { id: 'pc1a', f: (r) => { const N = 20 * r.int(2, 25), X = r.pick([10, 20, 25, 50]);
+            return { q: 'Calcule <b>' + X + '%</b> de <b>' + num(N) + '</b>.', a: num(N * X / 100) }; } },
+          { id: 'pc1b', f: (r) => { const P = 20 * r.int(2, 15), X = r.pick([10, 20, 25, 50]);
+            return { q: 'Uma camiseta custa <b>' + brl(P) + '</b> e está com <b>' + X + '%</b> de desconto. Qual é o valor do desconto?', a: brl(P * X / 100) }; } },
+        ],
+        2: [
+          { id: 'pc2a', f: (r) => { const P = 20 * r.int(3, 20), X = r.pick([5, 10, 15, 20, 25, 30, 40]);
+            return { q: 'Um produto custa <b>' + brl(P) + '</b> e recebe um desconto de <b>' + X + '%</b>. Qual é o preço final?', a: brl(P * (100 - X) / 100) }; } },
+          { id: 'pc2b', f: (r) => { const A = r.pick([200, 400, 500, 800, 1000]), X = r.pick([5, 10, 15, 20, 25, 30, 50]);
+            const B = A * (100 + X) / 100;
+            return { q: 'O preço de um celular passou de <b>' + brl(A) + '</b> para <b>' + brl(B) + '</b>. Qual foi o percentual de aumento?', a: X + '%' }; } },
+        ],
+        3: [
+          { id: 'pc3a', f: (r) => { const m = r.int(2, 9), P = 100 * m, a = r.pick([10, 20, 30, 50]);
+            return { q: 'Um produto de <b>' + brl(P) + '</b> teve um aumento de <b>' + a + '%</b> e, em seguida, um desconto de <b>' + a + '%</b> sobre o novo valor. Qual é o preço final?', a: brl(P * (10000 - a * a) / 10000) }; } },
+          { id: 'pc3b', f: (r) => { const L = [10, 20, 25, 30, 40, 50]; const X = r.pick(L); const Y = r.pick(L.filter((v) => v !== X));
+            const total = 100 - (100 - X) * (100 - Y) / 100;
+            return { q: 'Uma loja deu dois descontos sucessivos: <b>' + X + '%</b> e, em seguida, <b>' + Y + '%</b> sobre o novo preço. Qual foi o desconto total, em porcentagem?', a: num(total) + '%' }; } },
+        ],
+      },
+    },
+    {
+      id: 'regra', nome: 'Regra de três',
+      gens: {
+        1: [
+          { id: 'rt1', f: (r) => { const item = r.pick(['cadernos', 'canetas', 'lápis', 'ingressos', 'livros', 'pães']);
+            const u = r.int(2, 15), n1 = r.int(2, 6), n2 = r.pick([8, 10, 12, 15, 20]);
+            return { q: 'Se <b>' + n1 + '</b> ' + item + ' custam <b>' + brl(n1 * u) + '</b>, quanto custam <b>' + n2 + '</b> ' + item + '?', a: brl(n2 * u) }; } },
+        ],
+        2: [
+          { id: 'rt2a', f: (r) => { const k = r.pick([8, 10, 12, 14, 15]), l1 = r.int(4, 10), l2 = r.int(12, 30);
+            return { q: 'Um carro percorre <b>' + num(k * l1) + ' km</b> com <b>' + l1 + ' litros</b> de combustível. Quantos litros ele gasta para percorrer <b>' + num(k * l2) + ' km</b>, mantendo o mesmo consumo?', a: l2 + ' litros' }; } },
+          { id: 'rt2b', f: (r) => { const a = r.int(2, 4), c = r.pick([3, 4, 5, 6]), y = r.int(7, 15);
+            return { q: 'Uma receita usa <b>' + a + '</b> xícaras de farinha para fazer <b>' + (a * c) + '</b> pães. Quantas xícaras são necessárias para fazer <b>' + (c * y) + '</b> pães?', a: y + ' xícaras' }; } },
+        ],
+        3: [
+          { id: 'rt3a', f: (r) => { const x = r.pick([2, 3, 4, 5, 6, 8, 10]), d = r.pick([6, 8, 10, 12, 15, 20]), T = x * d;
+            const y = r.pick(divisors(T).filter((v) => v >= 2 && v <= 30 && v !== x));
+            return { q: '<b>' + x + '</b> operários terminam uma obra em <b>' + d + '</b> dias. Em quantos dias <b>' + y + '</b> operários, trabalhando no mesmo ritmo, terminariam a mesma obra?', a: (T / y) + ' dias' }; } },
+          { id: 'rt3b', f: (r) => { const v = r.pick([10, 12, 15, 20, 24, 30]), t = r.pick([2, 3, 4, 5, 6]), D = v * t;
+            const v2 = r.pick(divisors(D).filter((w) => w >= 8 && w <= 60 && w !== v));
+            return { q: 'Um ciclista, a <b>' + v + ' km/h</b>, leva <b>' + t + ' horas</b> para fazer um percurso. Quanto tempo levaria, a <b>' + v2 + ' km/h</b>, no mesmo percurso?', a: num(D / v2) + ' horas' }; } },
+        ],
+      },
+    },
+    {
+      id: 'eq', nome: 'Equação do 1º grau',
+      gens: {
+        1: [
+          { id: 'eq1a', f: (r) => { const b = r.int(2, 15), mais = r.int(0, 1) === 0;
+            const x = mais ? r.int(1, 30) : r.int(b + 1, 35);
+            return { q: 'Resolva a equação e encontre o valor de <i>x</i>: ' + eq('x ' + (mais ? '+' : MINUS) + ' ' + b, mais ? x + b : x - b), a: 'x = ' + x }; } },
+          { id: 'eq1b', f: (r) => { const a = r.int(2, 9), x = r.int(2, 15);
+            return { q: 'Resolva a equação e encontre o valor de <i>x</i>: ' + eq(a + 'x', a * x), a: 'x = ' + x }; } },
+        ],
+        2: [
+          { id: 'eq2a', f: (r) => { let a, x, b, c; do { a = r.int(2, 9); x = r.int(1, 15); b = nonzero(r, -20, 20); c = a * x + b; } while (c <= 0);
+            return { q: 'Resolva a equação e encontre o valor de <i>x</i>: ' + eq(lin(a, b), c), a: 'x = ' + x }; } },
+          { id: 'eq2b', f: (r) => { const w = r.pick([['dobro', 2], ['triplo', 3], ['quádruplo', 4], ['quíntuplo', 5]]);
+            const x = r.int(2, 15), b = r.int(3, 20), c = w[1] * x + b;
+            return { q: 'O ' + w[0] + ' de um número, aumentado de <b>' + b + '</b>, é igual a <b>' + c + '</b>. Qual é esse número?', a: String(x) }; } },
+        ],
+        3: [
+          { id: 'eq3a', f: (r) => { let a, c, x, b, d; do { a = r.int(2, 9); c = r.int(2, 9); } while (a === c);
+            x = nonzero(r, -9, 12); b = nonzero(r, -15, 15); d = (a - c) * x + b;
+            return { q: 'Resolva a equação e encontre o valor de <i>x</i>: ' + eq(lin(a, b), lin(c, d)), a: 'x = ' + sgn(x) }; } },
+          { id: 'eq3b', f: (r) => { let a, b, x, c; do { a = r.int(2, 6); b = r.int(1, 8); x = nonzero(r, -5, 10); c = a * (x + b); } while (c === 0);
+            return { q: 'Resolva a equação e encontre o valor de <i>x</i>: ' + eq(a + '(x + ' + b + ')', sgn(c)), a: 'x = ' + sgn(x) }; } },
+        ],
+      },
+    },
+    {
+      id: 'area', nome: 'Perímetro e área',
+      gens: {
+        1: [
+          { id: 'ar1a', f: (r) => { let b, h; do { b = r.int(3, 15); h = r.int(2, 12); } while (b === h);
+            const per = r.int(0, 1) === 0;
+            return { q: 'Um retângulo tem <b>' + b + ' cm</b> de base e <b>' + h + ' cm</b> de altura. Calcule o seu ' + (per ? 'perímetro' : 'área') + '.', a: per ? (2 * (b + h)) + ' cm' : (b * h) + ' cm²' }; } },
+          { id: 'ar1b', f: (r) => { const l = r.int(3, 25), per = r.int(0, 1) === 0;
+            return { q: 'Um quadrado tem lado de <b>' + l + ' cm</b>. Calcule o seu ' + (per ? 'perímetro' : 'área') + '.', a: per ? (4 * l) + ' cm' : (l * l) + ' cm²' }; } },
+        ],
+        2: [
+          { id: 'ar2a', f: (r) => { const b = 2 * r.int(2, 10), h = r.int(3, 15);
+            return { q: 'Um triângulo tem base de <b>' + b + ' cm</b> e altura de <b>' + h + ' cm</b>. Calcule a sua área.', a: (b * h / 2) + ' cm²' }; } },
+          { id: 'ar2b', f: (r) => { const l = r.int(3, 30);
+            return { q: 'A área de um quadrado é <b>' + (l * l) + ' cm²</b>. Qual é o seu perímetro?', a: (4 * l) + ' cm' }; } },
+        ],
+        3: [
+          { id: 'ar3a', f: (r) => { const R = r.int(2, 25);
+            return { q: 'Um círculo tem raio de <b>' + R + ' cm</b>. Usando π = <b>3,14</b>, calcule a sua área.', a: num(Math.round(314 * R * R) / 100) + ' cm²' }; } },
+          { id: 'ar3b', f: (r) => { const B = r.int(8, 16), s = r.int(3, B - 2), h = 2 * r.int(2, 6);
+            return { q: 'Um trapézio tem bases de <b>' + B + ' cm</b> e <b>' + s + ' cm</b> e altura de <b>' + h + ' cm</b>. Calcule a sua área.', a: ((B + s) * h / 2) + ' cm²' }; } },
+        ],
+      },
+    },
+    {
+      id: 'media', nome: 'Média',
+      gens: {
+        1: [
+          { id: 'm1', f: (r) => { let ns = null;
+            for (let t = 0; t < 80 && !ns; t++) {
+              const m = r.int(5, 9), lo = Math.max(0, m - 3), hi = Math.min(10, m + 3);
+              const a = r.int(lo, hi), b = r.int(lo, hi), c = r.int(lo, hi), d = 4 * m - a - b - c;
+              if (d >= 0 && d <= 10) ns = { arr: r.shuffle([a, b, c, d]), m: m };
+            }
+            if (!ns) ns = { arr: [7, 7, 7, 7], m: 7 };
+            return { q: 'Um aluno tirou as notas <b>' + ns.arr[0] + '</b>, <b>' + ns.arr[1] + '</b>, <b>' + ns.arr[2] + '</b> e <b>' + ns.arr[3] + '</b>. Qual é a média aritmética dessas notas?', a: String(ns.m) }; } },
+        ],
+        2: [
+          { id: 'm2', f: (r) => { const a = r.int(3, 10), b = r.int(3, 10), c = r.int(3, 10);
+            return { q: 'A nota final de um concurso é a média ponderada de três provas, com pesos <b>2</b>, <b>3</b> e <b>5</b>. Se as notas foram <b>' + a + '</b>, <b>' + b + '</b> e <b>' + c + '</b>, qual foi a nota final?', a: num((2 * a + 3 * b + 5 * c) / 10) }; } },
+        ],
+        3: [
+          { id: 'm3', f: (r) => { let m, v, d, e;
+            do { m = r.int(6, 15); v = [0, 0, 0, 0].map(() => r.int(Math.max(1, m - 4), m + 6)); e = 5 * m - v[0] - v[1] - v[2] - v[3]; d = e; } while (e < 1 || e > 30);
+            return { q: 'A média aritmética de cinco números é <b>' + m + '</b>. Quatro deles são <b>' + v[0] + '</b>, <b>' + v[1] + '</b>, <b>' + v[2] + '</b> e <b>' + v[3] + '</b>. Qual é o quinto número?', a: String(d) }; } },
+        ],
+      },
+    },
+    {
+      id: 'frac', nome: 'Frações',
+      gens: {
+        1: [
+          { id: 'fr1a', f: (r) => { const d = r.int(3, 12), a = r.int(1, d - 1), b = r.int(1, d - 1);
+            return { q: 'Calcule e simplifique: <span class="eq">' + F(a, d) + ' + ' + F(b, d) + '</span>', a: Fs(a + b, d) }; } },
+          { id: 'fr1b', f: (r) => { let d, a, b; do { d = r.int(4, 12); a = r.int(2, d - 1); b = r.int(1, d - 1); } while (a <= b);
+            return { q: 'Calcule e simplifique: <span class="eq">' + F(a, d) + ' ' + MINUS + ' ' + F(b, d) + '</span>', a: Fs(a - b, d) }; } },
+        ],
+        2: [
+          { id: 'fr2', f: (r) => { const d1 = r.pick([2, 3, 4, 5, 6]); const d2 = r.pick([2, 3, 4, 5, 6, 8].filter((v) => v !== d1));
+            const n1 = r.int(1, d1 - 1), n2 = r.int(1, d2 - 1);
+            return { q: 'Calcule e simplifique: <span class="eq">' + F(n1, d1) + ' + ' + F(n2, d2) + '</span>', a: Fs(n1 * d2 + n2 * d1, d1 * d2) }; } },
+        ],
+        3: [
+          { id: 'fr3a', f: (r) => { const a = r.int(1, 8), b = r.int(a + 1, 9), c = r.int(1, 8), d = r.int(c + 1, 9);
+            return { q: 'Calcule e simplifique: <span class="eq">' + F(a, b) + ' ÷ ' + F(c, d) + '</span>', a: Fs(a * d, b * c) }; } },
+          { id: 'fr3b', f: (r) => { const b = r.pick([3, 4, 5, 6, 8]), a = r.int(1, b - 1), N = b * r.int(3, 12);
+            return { q: 'Calcule <span class="eq">' + F(a, b) + '</span> de <b>' + N + '</b>.', a: String(a * N / b) }; } },
+        ],
+      },
+    },
+  ];
+
+  /* ------------------------------------------------------------ código da prova */
+  const LETRAS = 'ABCD';
+  function encodeCode(c) {
+    return ['prova', c.mask.toString(36), c.n.toString(36), String(c.v) + String(c.l), c.seed.toString(36)].join('-');
+  }
+  function decodeCode(s) {
+    const m = /^prova-([0-9a-z]+)-([0-9a-z]+)-([1-4])([1-3])-([0-9a-z]+)$/.exec(String(s || '').trim().toLowerCase().replace(/^#/, ''));
+    if (!m) return null;
+    const c = { mask: parseInt(m[1], 36), n: parseInt(m[2], 36), v: +m[3], l: +m[4], seed: parseInt(m[5], 36) };
+    if (!(c.mask > 0 && c.mask < (1 << TOPICS.length)) || c.n < 2 || c.n > 30 || !isFinite(c.seed)) return null;
+    return c;
+  }
+
+  /* ------------------------------------------------------------ montagem da prova */
+  function buildExam(c) {
+    const chosen = TOPICS.filter((t, i) => c.mask & (1 << i));
+    const pr = makeRng(mix(c.seed, 7));
+    const order = pr.shuffle(chosen);
+    const plan = [];
+    for (let i = 0; i < c.n; i++) {
+      const t = order[i % order.length];
+      plan.push({ t: t, gi: pr.int(0, t.gens[c.l].length - 1) });
+    }
+    const versions = [];
+    for (let v = 0; v < c.v; v++) {
+      const qs = [];
+      plan.forEach((p, i) => {
+        let item, tries = 0;
+        do {
+          const lista = p.t.gens[c.l];
+          const gen = lista[(p.gi + Math.floor(tries / 40)) % lista.length];  // esgotou? tenta outro modelo do tema
+          item = gen.f(makeRng(mix(c.seed, v, i, tries)));
+          item.gid = gen.id;
+          tries++;
+        } while (tries < 120 && (qs.some((x) => x.q === item.q) || versions.some((ver) => ver.qs[i].q === item.q)));
+        item.tema = p.t.nome;
+        qs.push(item);
+      });
+      versions.push({ letra: LETRAS[v], qs: qs });
+    }
+    return { plan: plan, versions: versions };
+  }
+
+  const api = { TOPICS, LETRAS, MINUS, buildExam, encodeCode, decodeCode, makeRng, mix };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GeradorCore = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  /* ===== CONFIGURAÇÃO (edite aqui) =====
+     CADERNO_URL      destino do botão do Caderno do Dia (já com rastreio de origem).
+     MARCA            texto do rodapé da prova.
+     FORM_ACTION      (opcional) endereço de resposta do seu Google Form, terminado em /formResponse.
+     FORM_EMAIL_ENTRY (opcional) campo do e-mail no formulário, no formato entry.123456789.
+     Com os dois campos preenchidos, aparece o cadastro de e-mail. Vazios, ele fica oculto. */
+  var CONFIG = {
+    CADERNO_URL: 'https://cadernododia.com.br/?utm_source=instagram&utm_medium=bio&utm_campaign=gerador_provas',
+    MARCA: 'Mathematicando · @mathematicand0',
+    FORM_ACTION: '',
+    FORM_EMAIL_ENTRY: ''
+  };
+
+  var Core = window.GeradorCore;
+  var TOPICS = Core.TOPICS, buildExam = Core.buildExam, encodeCode = Core.encodeCode, decodeCode = Core.decodeCode;
+  var LEVELS = ['Fácil', 'Médio', 'Difícil'];
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  var DEFAULT = { mask: 7, n: 6, v: 3, l: 2, seed: 20261115 };
+  var cfg = Object.assign({}, DEFAULT);
+  var fromHash = decodeCode(location.hash);
+  if (fromHash) cfg = fromHash;
+  var exam = null, ativa = 0;
+
+  /* ---------- controles ---------- */
+  function buildControls() {
+    var chips = $('#chips');
+    chips.innerHTML = TOPICS.map(function (t, i) {
+      return '<label class="chip"><input type="checkbox" value="' + i + '"><span>' + t.nome + '</span></label>';
+    }).join('');
+    $('#segV').innerHTML = [1, 2, 3, 4].map(function (v) {
+      return '<input type="radio" name="v" id="v' + v + '" value="' + v + '"><label for="v' + v + '">' + v + '</label>';
+    }).join('');
+    $('#segL').innerHTML = [1, 2, 3].map(function (l) {
+      return '<input type="radio" name="l" id="l' + l + '" value="' + l + '"><label for="l' + l + '">' + LEVELS[l - 1] + '</label>';
+    }).join('');
+  }
+  function syncControls() {
+    document.querySelectorAll('#chips input').forEach(function (el) { el.checked = !!(cfg.mask & (1 << +el.value)); });
+    $('#nOut').textContent = cfg.n;
+    $('#v' + cfg.v).checked = true;
+    $('#l' + cfg.l).checked = true;
+  }
+
+  /* ---------- folhas ---------- */
+  function cp(label, val, extra) {
+    return '<span class="cp ' + (extra || '') + '"><span class="cp-l">' + label + '</span><span class="cp-v">' + (val ? esc(val) : '') + '</span></span>';
+  }
+  function header() {
+    return {
+      titulo: $('#fTitulo').value || 'Avaliação de Matemática',
+      escola: $('#fEscola').value, prof: $('#fProf').value, turma: $('#fTurma').value, data: $('#fData').value,
+      marca: $('#fMarca').checked
+    };
+  }
+  function resAltura(n) { /* espaço de resolução (cm): cabe em 1 página até 6 questões; depois, 2 páginas até 12 */
+    var paginas = Math.ceil(n / 6), cap = 19.3 + 25 * (paginas - 1), r = (cap - 1.45 * n) / n;
+    return Math.round(Math.max(1.1, Math.min(4.2, r)) * 10) / 10; }
+
+  function folhaProva(ver, code, h) {
+    var lis = ver.qs.map(function (q) { return '<li><div class="enun"><div>' + q.q + '</div></div><div class="resolucao"></div></li>'; }).join('');
+    return '<section class="folha prova" data-aba="' + ver.letra + '" style="--res:' + resAltura(cfg.n) + 'cm">' +
+      '<header><div class="cab-top"><strong>' + (h.escola ? esc(h.escola) : 'Escola') + '</strong><span class="tag">Versão ' + ver.letra + '</span></div>' +
+      '<h2>' + esc(h.titulo) + '</h2>' +
+      '<div class="cab-meta">' + cp('Professor(a):', h.prof, 'larga') + cp('Turma:', h.turma) + cp('Data:', h.data) + '</div>' +
+      '<div class="cab-aluno">' + cp('Nome:', '', 'larga') + cp('Nº:', '') + cp('Nota:', '') + '</div></header>' +
+      '<p class="aviso">Mostre os cálculos. Respostas sem desenvolvimento não serão consideradas.</p>' +
+      '<ol class="questoes">' + lis + '</ol>' +
+      '<footer class="pe"><span>Código ' + code.toUpperCase() + ' · Versão ' + ver.letra + '</span>' + (h.marca ? '<span>' + esc(CONFIG.MARCA) + '</span>' : '') + '</footer></section>';
+  }
+  function folhaGabarito(code, h) {
+    var head = '<tr><th>Nº</th><th>Tema</th>' + exam.versions.map(function (v) { return '<th>Versão ' + v.letra + '</th>'; }).join('') + '</tr>';
+    var rows = exam.plan.map(function (p, i) {
+      return '<tr><td class="n">' + (i + 1) + '</td><td class="tema">' + esc(exam.versions[0].qs[i].tema) + '</td>' +
+        exam.versions.map(function (v) { return '<td>' + v.qs[i].a + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    return '<section class="folha gab" data-aba="G"><header><div class="cab-top"><strong>' + (h.escola ? esc(h.escola) : 'Escola') + '</strong><span class="tag">Gabarito</span></div>' +
+      '<h2>' + esc(h.titulo) + ': gabarito</h2><p class="aviso">Uso do professor. Respostas calculadas automaticamente: confira antes de aplicar.</p></header>' +
+      '<div style="overflow-x:auto"><table class="gabarito"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>' +
+      '<footer class="pe"><span>Código ' + code.toUpperCase() + '</span>' + (h.marca ? '<span>' + esc(CONFIG.MARCA) + '</span>' : '') + '</footer></section>';
+  }
+
+  function render() {
+    var code = encodeCode(cfg), h = header();
+    var tabs = exam.versions.map(function (v, i) { return '<button type="button" role="tab" data-i="' + i + '">Versão ' + v.letra + '</button>'; });
+    tabs.push('<button type="button" role="tab" class="gab" data-i="G">Gabarito</button>');
+    $('#abas').innerHTML = tabs.join('');
+    $('#folhas').innerHTML = exam.versions.map(function (v) { return folhaProva(v, code, h); }).join('') + folhaGabarito(code, h);
+    if (ativa !== 'G' && ativa >= exam.versions.length) ativa = 0;
+    pintarAbas();
+    $('#codigo').textContent = code.toUpperCase();
+    try { history.replaceState(null, '', '#' + code); } catch (e) { try { location.hash = code; } catch (e2) { /* sem rota */ } }
+    var url = linkDaProva(code);
+    $('#zap').href = 'https://wa.me/?text=' + encodeURIComponent('Olha esse gerador de provas de matemática com versões diferentes para cada aluno: ' + url);
+  }
+  function pintarAbas() {
+    document.querySelectorAll('#abas button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.i === String(ativa))); });
+    document.querySelectorAll('#folhas .folha').forEach(function (f) {
+      var letra = ativa === 'G' ? 'G' : exam.versions[ativa].letra;
+      f.classList.toggle('ativa', f.dataset.aba === letra);
+    });
+  }
+  function linkDaProva(code) { return location.href.split('#')[0] + '#' + code; }
+
+  function gerar() { exam = buildExam(cfg); render(); }
+
+  /* ---------- eventos ---------- */
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toast.id); toast.id = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+  function bind() {
+    $('#chips').addEventListener('change', function (e) {
+      var i = +e.target.value, novo = cfg.mask ^ (1 << i);
+      if (novo === 0) { e.target.checked = true; toast('Deixe pelo menos um tema marcado.'); return; }
+      cfg.mask = novo; gerar();
+    });
+    $('#nMenos').addEventListener('click', function () { if (cfg.n > 2) { cfg.n--; $('#nOut').textContent = cfg.n; gerar(); } });
+    $('#nMais').addEventListener('click', function () { if (cfg.n < 30) { cfg.n++; $('#nOut').textContent = cfg.n; gerar(); } });
+    $('#segV').addEventListener('change', function (e) { cfg.v = +e.target.value; gerar(); });
+    $('#segL').addEventListener('change', function (e) { cfg.l = +e.target.value; gerar(); });
+    ['#fTitulo', '#fEscola', '#fProf', '#fTurma', '#fData'].forEach(function (s) { $(s).addEventListener('input', render); });
+    $('#fMarca').addEventListener('change', render);
+    $('#sortear').addEventListener('click', function () { cfg.seed = Math.floor(Math.random() * 1073741823) + 1; gerar(); toast('Novas questões sorteadas.'); });
+    $('#abas').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      ativa = b.dataset.i === 'G' ? 'G' : +b.dataset.i; pintarAbas();
+    });
+    $('#copiar').addEventListener('click', function () {
+      var url = linkDaProva(encodeCode(cfg));
+      var ok = function () { toast('Link copiado.'); };
+      var fail = function () { toast('Não deu para copiar. Anote o código ao lado.'); };
+      try { navigator.clipboard.writeText(url).then(ok, fail); } catch (e) { fail(); }
+    });
+    function abrir() {
+      var v = $('#abrir').value.trim(), c = decodeCode(v.indexOf('#') >= 0 ? v.slice(v.indexOf('#')) : v);
+      if (!c) { toast('Código inválido. Confira e tente de novo.'); return; }
+      cfg = c; syncControls(); gerar(); toast('Prova aberta.');
+    }
+    $('#abrirBtn').addEventListener('click', abrir);
+    $('#abrir').addEventListener('keydown', function (e) { if (e.key === 'Enter') abrir(); });
+    function imprimir(modo) {
+      document.body.dataset.print = modo;
+      try { window.print(); } catch (e) { toast('Use Ctrl+P para imprimir.'); }
+    }
+    $('#impProvas').addEventListener('click', function () { imprimir('provas'); });
+    $('#impGab').addEventListener('click', function () { imprimir('gabarito'); });
+    window.addEventListener('afterprint', function () { document.body.dataset.print = ''; });
+    window.addEventListener('hashchange', function () {
+      var c = decodeCode(location.hash);
+      if (c && encodeCode(c) !== encodeCode(cfg)) { cfg = c; syncControls(); gerar(); }
+    });
+
+    /* cadastro opcional */
+    if (CONFIG.FORM_ACTION && CONFIG.FORM_EMAIL_ENTRY) {
+      $('#leadBox').hidden = false;
+      $('#leadForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var fd = new FormData(); fd.append(CONFIG.FORM_EMAIL_ENTRY, $('#leadEmail').value.trim());
+        fetch(CONFIG.FORM_ACTION, { method: 'POST', mode: 'no-cors', body: fd })
+          .then(function () { $('#leadForm').innerHTML = '<p>Recebido. Obrigado!</p>'; })
+          .catch(function () { toast('Não consegui enviar agora. Tente de novo em instantes.'); });
+      });
+    }
+  }
+
+  $('#ctaLink').href = CONFIG.CADERNO_URL;
+  buildControls(); syncControls(); bind(); gerar();
+})();
+</script>
+</body>
+</html>
