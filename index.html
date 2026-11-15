@@ -268,7 +268,7 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
 
       <aside class="leadbox no-print" id="leadBox" hidden aria-labelledby="leadTitulo">
         <h3 id="leadTitulo">Receba novos modelos de questões</h3>
-        <p>Deixe seu e-mail e avisamos quando entrarem novos temas. Usamos o e-mail só para isso.</p>
+        <p>Deixe seu e-mail e avisamos quando entrarem novos temas. Usamos o e-mail só para enviar materiais e novidades para professores. Para sair da lista, peça pelo direct do @mathematicand0.</p>
         <form id="leadForm">
           <label for="leadEmail" class="rot" style="margin:0;width:100%">Seu e-mail</label>
           <input type="email" id="leadEmail" required autocomplete="email" placeholder="voce@exemplo.com">
@@ -561,8 +561,8 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
   var CONFIG = {
     CADERNO_URL: 'https://cadernododia.com.br/?utm_source=instagram&utm_medium=bio&utm_campaign=gerador_provas',
     MARCA: 'Mathematicando · @mathematicand0',
-    FORM_ACTION: '',
-    FORM_EMAIL_ENTRY: ''
+    FORM_ACTION: 'https://docs.google.com/forms/d/e/1FAIpQLSc7HyuiUi8aovrr6wnWeW4jayz-z6amKz1QCT7pZ7C9klUd-Q/formResponse',
+    FORM_EMAIL_ENTRY: 'entry.1962483712'
   };
 
   var Core = window.GeradorCore;
@@ -711,7 +711,7 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
       $('#leadBox').hidden = false;
       $('#leadForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        var fd = new FormData(); fd.append(CONFIG.FORM_EMAIL_ENTRY, $('#leadEmail').value.trim());
+        var fd = new URLSearchParams(); fd.append(CONFIG.FORM_EMAIL_ENTRY, $('#leadEmail').value.trim());
         fetch(CONFIG.FORM_ACTION, { method: 'POST', mode: 'no-cors', body: fd })
           .then(function () { $('#leadForm').innerHTML = '<p>Recebido. Obrigado!</p>'; })
           .catch(function () { toast('Não consegui enviar agora. Tente de novo em instantes.'); });
