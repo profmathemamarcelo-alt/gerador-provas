@@ -132,6 +132,24 @@ summary { cursor: pointer; font-weight: 700; }
 .questoes li { counter-increment: q; break-inside: avoid; page-break-inside: avoid; padding: 8px 0 0; }
 .enun { display: flex; gap: 10px; font-size: 1.05rem; line-height: 1.5; }
 .enun::before { content: counter(q); flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; background: #0B1B33; color: #fff; display: inline-grid; place-items: center; font-weight: 700; font-size: .85rem; margin-top: .1em; }
+.modo-layout { margin: 12px 0; display: grid; gap: 6px; }
+.modo-layout select { width: 100%; min-width: 0; min-height: 44px; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; font-size: 1rem; background: var(--surface); color: var(--ink); }
+.modo-layout p { margin: 0; }
+.folha.prova[data-layout="compacto"] .enun { font-size: 1rem; line-height: 1.4; }
+.folha.prova[data-layout="compacto"] .geo-figure { max-width: 256px; }
+.folha.prova[data-layout="compacto"] .resolucao { height: 1.06cm; }
+.folha.prova[data-layout="compacto"] .questoes li { padding-top: 4px; }
+.folha.prova[data-layout="ampliado"] .enun { font-size: 1.3rem; line-height: 1.6; }
+.folha.prova[data-layout="ampliado"] .geo-figure { max-width: 400px; }
+.folha.prova[data-layout="ampliado"] .resolucao { height: 3.88cm; }
+.folha.prova[data-layout="ampliado"] .questoes li { padding-top: 12px; }
+.folha.prova[data-layout="ampliado"] .eq { white-space: normal; }
+@media print {
+  .folha.prova[data-layout="compacto"] .enun { font-size: 10.5pt; }
+  .folha.prova[data-layout="compacto"] .geo-figure { max-width: 192pt; }
+  .folha.prova[data-layout="ampliado"] .enun { font-size: 14pt; }
+  .folha.prova[data-layout="ampliado"] .geo-figure { max-width: 280pt; }
+}
 .visual-enun > div { min-width: 0; flex: 1; }
 .geo-figure { display: block; width: 100%; max-width: 320px; height: auto; margin: 6px auto 4px; }
 .resolucao { height: var(--res, 2.6cm); margin-left: 2.8em;
@@ -240,6 +258,15 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
         </div>
       </div>
 
+      <div class="modo-layout">
+        <label class="rot" for="modoLayout">Diagramação das provas</label>
+        <select id="modoLayout" aria-describedby="dicaLayout">
+          <option value="padrao">Padrão</option>
+          <option value="compacto">Compacto — menos papel</option>
+          <option value="ampliado">Ampliado — leitura e resolução</option>
+        </select>
+        <p id="dicaLayout" class="pequeno" aria-live="polite">A diagramação não altera as questões nem o código.</p>
+      </div>
       <details>
         <summary>Cabeçalho da prova</summary>
         <div class="campos">
@@ -861,8 +888,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   var NUM_W = 25;
   /* GP-2.1-A4: same scene as SVG, drawn with native PDF vector primitives. */
   var GEO_SCALE = 0.7, GEO_GAP = 6;
-  function drawFigure(doc, scene, x, y) {
-    var k = GEO_SCALE, ink = [23,32,51], fill = [243,245,248];
+  /* C1: layout is independent from the mathematical code. Standard is unchanged. */
+  function layoutMode(mode) {
+    if(mode==='compacto') return {name:'compacto',fs:10.5,scale:0.6,gap:6,figureGap:4,res:30};
+    if(mode==='ampliado') return {name:'ampliado',fs:14,scale:0.875,gap:14,figureGap:8,res:110};
+    return {name:'padrao',fs:FS,scale:GEO_SCALE,gap:10,figureGap:GEO_GAP,res:null};
+  }
+  function drawFigure(doc, scene, x, y, scale) {
+    var k = scale, ink = [23,32,51], fill = [243,245,248];
     var X = function(v) { return x + v*k; }, Y = function(v) { return y + v*k; };
     doc.saveGraphicsState();
     try {
@@ -921,7 +954,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     return { R: minimo, P: simula(alturasQ, minimo, y1, y2, gap) };
   }
 
-  function provas(jsPDF, exam, h, code, brand) {
+  function provas(jsPDF, exam, h, code, brand, mode) {
+    var lm=layoutMode(mode);
     var doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
     doc.setProperties({ title: (h.titulo || 'Avaliação de Matemática') + ' · ' + code.toUpperCase(), author: brand || 'Mathematicando', creator: 'Gerador de provas' });
     var paginas = [], primeira = true;
@@ -930,31 +964,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       var tw = CW - NUM_W;
       var visual = v.qs.some(function(q) { return !!q.figure; });
       var partes = v.qs.map(function(q) {
-        var ln = layout(doc, parse(q.q,'normal'), tw, FS);
+        var ln = layout(doc, parse(q.q,'normal'), tw, lm.fs);
         var scene = q.figure ? root.GeradorGeometry.scene(q.figure) : null;
         var textH = Math.max(blockH(ln),15);
-        return {ln:ln, scene:scene, textH:textH, h:textH+(scene?GEO_GAP+scene.height*GEO_SCALE:0)};
+        return {ln:ln, scene:scene, textH:textH, h:textH+(scene?lm.figureGap+scene.height*lm.scale:0)};
       });
       if (!primeira) doc.addPage(); primeira = false;
       var yTop1 = cabecalhoProva(doc, h, v.letra) + 2;
-      var y2 = MT + 32 + 2, gap = 10;
-      var esc = escolheR(partes.map(function (p) { return p.h; }), yTop1, y2, gap, visual);
+      var y2 = MT + 32 + 2, gap = lm.gap;
+      var esc = lm.res===null ? escolheR(partes.map(function (p) { return p.h; }), yTop1, y2, gap, visual) : {R:lm.res};
       var R = esc.R, y = yTop1, ymax = PH - MB - 6, pagIni = doc.getNumberOfPages(), pag = 1;
       v.qs.forEach(function (q, i) {
         var p = partes[i], bloco = p.h + 8 + R;
         if (y + bloco > ymax && y > (pag === 1 ? yTop1 : y2)) {
           doc.addPage(); pag++; y = cabecalhoContinuacao(doc, h, v.letra) + 2;
         }
-        if (visual && y + bloco > ymax) throw new Error('Cabeçalho ou questão excede o espaço disponível.');
+        if ((visual || lm.name!=='padrao') && y + bloco > ymax) throw new Error('Cabeçalho ou questão excede o espaço disponível.');
         /* número */
         doc.setFillColor(INK[0], INK[1], INK[2]); doc.circle(ML + 8, y + 7.4, 8, 'F');
         setF(doc, 'bold', 9.2); doc.setTextColor(255, 255, 255); doc.text(String(i + 1), ML + 8, y + 10.4, { align: 'center' });
-        var yf = drawLines(doc, p.ln, ML + NUM_W, y, FS, INK);
+        var yf = drawLines(doc, p.ln, ML + NUM_W, y, lm.fs, INK);
         /* guias de resolução */
         var ya = Math.max(yf, y + 15);
         if (p.scene) {
-          drawFigure(doc,p.scene,ML+NUM_W+(tw-p.scene.width*GEO_SCALE)/2,ya+GEO_GAP);
-          ya += GEO_GAP + p.scene.height*GEO_SCALE;
+          drawFigure(doc,p.scene,ML+NUM_W+(tw-p.scene.width*lm.scale)/2,ya+lm.figureGap,lm.scale);
+          ya += lm.figureGap + p.scene.height*lm.scale;
         }
         ya += 8;
         doc.setDrawColor(GUIDE[0], GUIDE[1], GUIDE[2]); doc.setLineWidth(0.7);
@@ -1583,6 +1617,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   var fromHash = decodeCode(location.hash);
   if (fromHash) cfg = fromHash;
   var exam = null, ativa = 0, validCfg = null;
+  var layoutKey='gp21-layout', modo='padrao';
+  function validMode(s) { return ['padrao','compacto','ampliado'].includes(s)?s:'padrao'; }
+  try { modo=validMode(window.localStorage.getItem(layoutKey)); } catch(e) { /* private mode */ }
+  function syncLayout() {
+    $('#modoLayout').value=modo;
+    $('#dicaLayout').textContent=({padrao:'Padrão: diagramação original homologada.',compacto:'Compacto: menos espaço para cálculos e menor consumo de papel.',ampliado:'Ampliado: fonte maior e mais espaço para cálculos.'})[modo]+' O código matemático não muda.';
+  }
 
   /* ---------- controles ---------- */
   function buildControls() {
@@ -1621,7 +1662,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 
   function folhaProva(ver, code, h) {
     var lis = ver.qs.map(function (q) { return '<li><div class="enun'+(q.figure?' visual-enun':'')+'"><div>' + q.q + (q.figure?window.GeradorGeometry.svg(q.figure):'') + '</div></div><div class="resolucao"></div></li>'; }).join('');
-    return '<section class="folha prova" data-aba="' + ver.letra + '" style="--res:' + resAltura(cfg.n) + 'cm">' +
+    return '<section class="folha prova" data-layout="' + modo + '" data-aba="' + ver.letra + '" style="--res:' + resAltura(cfg.n) + 'cm">' +
       '<header><div class="cab-top"><strong>' + (h.escola ? esc(h.escola) : 'Escola') + '</strong><span class="tag">Versão ' + ver.letra + '</span></div>' +
       '<h2>' + esc(h.titulo) + '</h2>' +
       '<div class="cab-meta">' + cp('Professor(a):', h.prof, 'larga') + cp('Turma:', h.turma) + cp('Data:', h.data) + '</div>' +
@@ -1644,6 +1685,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 
   function hasFigures() { return exam.versions.some(function(v) { return v.qs.some(function(q) { return !!q.figure; }); }); }
   function render() {
+    syncLayout();
     var code = encodeCode(cfg), h = header();
     var tabs = exam.versions.map(function (v, i) { return '<button type="button" role="tab" data-i="' + i + '">Versão ' + v.letra + '</button>'; });
     tabs.push('<button type="button" role="tab" class="gab" data-i="G">Gabarito</button>');
@@ -1694,6 +1736,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     $('#segL').addEventListener('change', function (e) { cfg.l = +e.target.value; novaConfiguracao(); });
     ['#fTitulo', '#fEscola', '#fProf', '#fTurma', '#fData'].forEach(function (s) { $(s).addEventListener('input', render); });
     $('#fMarca').addEventListener('change', render);
+    $('#modoLayout').addEventListener('change', function(e) {
+      modo=validMode(e.target.value);
+      try { window.localStorage.setItem(layoutKey,modo); } catch(err) { /* private mode */ }
+      render();
+    });
     $('#sortear').addEventListener('click', function () { cfg.engine = 211; cfg.seed = Math.floor(Math.random() * 1073741823) + 1; if (gerar()) toast('Novas questões sorteadas.'); });
     $('#abas').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -1752,7 +1799,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       var code = encodeCode(cfg), h = header(), doc, nome;
       try {
         if (tipo === 'gabarito') { doc = window.GeradorPDF.gabarito(jsPDF, exam, h, code, CONFIG.MARCA); nome = code + '-gabarito.pdf'; }
-        else { doc = window.GeradorPDF.provas(jsPDF, exam, h, code, CONFIG.MARCA); nome = code + '-provas.pdf'; }
+        else { doc = window.GeradorPDF.provas(jsPDF, exam, h, code, CONFIG.MARCA, modo); nome = code + (modo==='padrao'?'':'-'+modo) + '-provas.pdf'; }
       } catch (e) { toast('Não consegui montar o PDF. Tente de novo.'); return; }
       entregarPdf(doc, nome);
     }
