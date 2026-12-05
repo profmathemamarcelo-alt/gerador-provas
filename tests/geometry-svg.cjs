@@ -71,7 +71,7 @@ ui.location.hash='#prova-v2-8-6-41-20zrah';ui.events.hashchange();
 assert.ok(!ui.get('#folhas').innerHTML.includes('class="geo-figure"'));
 assert.ok(!ui.get('#pdfProvas').disabled);
 ui.get('#sortear').click();
-assert.ok(ui.get('#codigo').textContent.startsWith('PROVA-V21-'));
+assert.ok(ui.get('#codigo').textContent.startsWith('PROVA-V21F-'));
 assert.ok(ui.get('#folhas').innerHTML.includes('class="geo-figure"'));
 checkUI('prova-8-6-41-20zrah','prova-8-6-41-20zrah',false);
 checkUI('prova-v21-1-6-41-20zrah','prova-v21-1-6-41-20zrah',false);
