@@ -132,6 +132,26 @@ summary { cursor: pointer; font-weight: 700; }
 .questoes li { counter-increment: q; break-inside: avoid; page-break-inside: avoid; padding: 8px 0 0; }
 .enun { display: flex; gap: 10px; font-size: 1.05rem; line-height: 1.5; }
 .enun::before { content: counter(q); flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; background: #0B1B33; color: #fff; display: inline-grid; place-items: center; font-weight: 700; font-size: .85rem; margin-top: .1em; }
+.modo-layout { margin: 12px 0; display: grid; gap: 6px; }
+.modo-layout select { width: 100%; min-width: 0; min-height: 44px; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; font-size: 1rem; background: var(--surface); color: var(--ink); }
+.modo-layout p { margin: 0; }
+.folha.prova[data-layout="compacto"] .enun { font-size: 1rem; line-height: 1.4; }
+.folha.prova[data-layout="compacto"] .geo-figure { max-width: 256px; }
+.folha.prova[data-layout="compacto"] .resolucao { height: 1.06cm; }
+.folha.prova[data-layout="compacto"] .questoes li { padding-top: 4px; }
+.folha.prova[data-layout="ampliado"] .enun { font-size: 1.3rem; line-height: 1.6; }
+.folha.prova[data-layout="ampliado"] .geo-figure { max-width: 400px; }
+.folha.prova[data-layout="ampliado"] .resolucao { height: 3.88cm; }
+.folha.prova[data-layout="ampliado"] .questoes li { padding-top: 12px; }
+.folha.prova[data-layout="ampliado"] .eq { white-space: normal; }
+@media print {
+  .folha.prova[data-layout="compacto"] .enun { font-size: 10.5pt; }
+  .folha.prova[data-layout="compacto"] .geo-figure { max-width: 192pt; }
+  .folha.prova[data-layout="ampliado"] .enun { font-size: 14pt; }
+  .folha.prova[data-layout="ampliado"] .geo-figure { max-width: 280pt; }
+}
+.visual-enun > div { min-width: 0; flex: 1; }
+.geo-figure { display: block; width: 100%; max-width: 320px; height: auto; margin: 6px auto 4px; }
 .resolucao { height: var(--res, 2.6cm); margin-left: 2.8em;
   background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(.85cm - 1px), #C5D0E4 calc(.85cm - 1px), #C5D0E4 .85cm);
   -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -238,6 +258,15 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
         </div>
       </div>
 
+      <div class="modo-layout">
+        <label class="rot" for="modoLayout">Diagramação das provas</label>
+        <select id="modoLayout" aria-describedby="dicaLayout">
+          <option value="padrao">Padrão</option>
+          <option value="compacto">Compacto — menos papel</option>
+          <option value="ampliado">Ampliado — leitura e resolução</option>
+        </select>
+        <p id="dicaLayout" class="pequeno" aria-live="polite">A diagramação não altera as questões nem o código.</p>
+      </div>
       <details>
         <summary>Cabeçalho da prova</summary>
         <div class="campos">
@@ -275,6 +304,7 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
         <button type="button" class="btn destaque" id="pdfGab">PDF do gabarito</button>
         <a class="btn" id="zap" href="#" target="_blank" rel="noopener">Enviar a um colega</a>
       </div>
+      <p class="pequeno dica no-print" id="dicaVisual" role="status" hidden>PDF com figuras vetoriais: confira a paginação e as medidas antes de aplicar.</p>
       <p class="pequeno dica no-print" id="dicaPdf">Salve ou envie o PDF pelo WhatsApp. Mande à escola só o PDF das provas e guarde o do gabarito com você. Papel A4.</p>
       <p class="pequeno dica no-print">Prefere imprimir direto do computador? <button type="button" class="linkbtn" id="impProvas">Imprimir provas</button> · <button type="button" class="linkbtn" id="impGab">Imprimir gabarito</button></p>
 
@@ -856,6 +886,54 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 
   /* ---------- provas ---------- */
   var NUM_W = 25;
+  /* GP-2.1-A4: same scene as SVG, drawn with native PDF vector primitives. */
+  var GEO_SCALE = 0.7, GEO_GAP = 6;
+  /* C1: layout is independent from the mathematical code. Standard is unchanged. */
+  function layoutMode(mode) {
+    if(mode==='compacto') return {name:'compacto',fs:10.5,scale:0.6,gap:6,figureGap:4,res:30};
+    if(mode==='ampliado') return {name:'ampliado',fs:14,scale:0.875,gap:14,figureGap:8,res:110};
+    return {name:'padrao',fs:FS,scale:GEO_SCALE,gap:10,figureGap:GEO_GAP,res:null};
+  }
+  function drawFigure(doc, scene, x, y, scale) {
+    var k = scale, ink = [23,32,51], fill = [243,245,248];
+    var X = function(v) { return x + v*k; }, Y = function(v) { return y + v*k; };
+    doc.saveGraphicsState();
+    try {
+      doc.setDrawColor.apply(doc,ink);
+      doc.setFillColor.apply(doc,fill);
+      doc.setTextColor.apply(doc,ink);
+      scene.elements.forEach(function(e) {
+        doc.setLineDashPattern([],0);
+        doc.setLineWidth((e.type==='rect'||e.type==='polygon'?2:1.5)*k);
+        switch(e.type) {
+          case 'line':
+            if(e.dash) doc.setLineDashPattern([4*k,3*k],0);
+            doc.line(X(e.x1),Y(e.y1),X(e.x2),Y(e.y2)); break;
+          case 'rect':
+            doc.setFillColor.apply(doc,e.filled===true?[100,116,139]:e.filled===false?[255,255,255]:fill);
+            doc.rect(X(e.x),Y(e.y),e.w*k,e.h*k,'FD');
+            doc.setFillColor.apply(doc,fill); break;
+          case 'polygon':
+            var deltas=e.points.slice(1).map(function(p,i) {
+              return [(p[0]-e.points[i][0])*k,(p[1]-e.points[i][1])*k];
+            });
+            doc.lines(deltas,X(e.points[0][0]),Y(e.points[0][1]),[1,1],'FD',true); break;
+          case 'circle':
+            doc.setFillColor.apply(doc,e.solid?ink:fill);
+            doc.circle(X(e.cx),Y(e.cy),e.r*k,e.solid?'F':'FD');
+            doc.setFillColor.apply(doc,fill); break;
+          case 'text':
+            setF(doc,'normal',14*k);
+            doc.text(e.text,X(e.x),Y(e.y),{align:e.anchor==='middle'?'center':'left'});
+            break;
+          default: throw new Error('Primitiva geométrica inválida.');
+        }
+      });
+    } finally {
+      doc.setLineDashPattern([],0);
+      doc.restoreGraphicsState();
+    }
+  }
   function simula(alturasQ, R, y1, y2, gap) { /* quantas páginas com espaço R */
     var pag = 1, y = y1, ymax = PH - MB - 6;
     alturasQ.forEach(function (hq) {
@@ -865,40 +943,54 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     });
     return pag;
   }
-  function escolheR(alturasQ, y1, y2, gap) {
-    var n = alturasQ.length, alvo = Math.max(1, Math.ceil(n / 6));
+  function escolheR(alturasQ, y1, y2, gap, visual) {
+    var minimo = visual ? 50 : 26;
+    var n = alturasQ.length, alvo = Math.max(1, Math.ceil(n / (visual ? 3 : 6)));
     for (var P = alvo; P < alvo + 6; P++) {
-      var lo = 26, hi = 128, best = -1;
+      var lo = minimo, hi = 128, best = -1;
       while (lo <= hi) { var mid = (lo + hi) >> 1; if (simula(alturasQ, mid, y1, y2, gap) <= P) { best = mid; lo = mid + 1; } else hi = mid - 1; }
       if (best > 0) return { R: best, P: P };
     }
-    return { R: 26, P: simula(alturasQ, 26, y1, y2, gap) };
+    return { R: minimo, P: simula(alturasQ, minimo, y1, y2, gap) };
   }
 
-  function provas(jsPDF, exam, h, code, brand) {
+  function provas(jsPDF, exam, h, code, brand, mode) {
+    var lm=layoutMode(mode);
     var doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
     doc.setProperties({ title: (h.titulo || 'Avaliação de Matemática') + ' · ' + code.toUpperCase(), author: brand || 'Mathematicando', creator: 'Gerador de provas' });
     var paginas = [], primeira = true;
     exam.versions.forEach(function (v) {
       /* medidas das questões desta versão */
       var tw = CW - NUM_W;
-      var partes = v.qs.map(function (q) { var ln = layout(doc, parse(q.q, 'normal'), tw, FS); return { ln: ln, h: Math.max(blockH(ln), 15) }; });
+      var visual = v.qs.some(function(q) { return !!q.figure; });
+      var partes = v.qs.map(function(q) {
+        var ln = layout(doc, parse(q.q,'normal'), tw, lm.fs);
+        var scene = q.figure ? root.GeradorGeometry.scene(q.figure) : null;
+        var textH = Math.max(blockH(ln),15);
+        return {ln:ln, scene:scene, textH:textH, h:textH+(scene?lm.figureGap+scene.height*lm.scale:0)};
+      });
       if (!primeira) doc.addPage(); primeira = false;
       var yTop1 = cabecalhoProva(doc, h, v.letra) + 2;
-      var y2 = MT + 32 + 2, gap = 10;
-      var esc = escolheR(partes.map(function (p) { return p.h; }), yTop1, y2, gap);
+      var y2 = MT + 32 + 2, gap = lm.gap;
+      var esc = lm.res===null ? escolheR(partes.map(function (p) { return p.h; }), yTop1, y2, gap, visual) : {R:lm.res};
       var R = esc.R, y = yTop1, ymax = PH - MB - 6, pagIni = doc.getNumberOfPages(), pag = 1;
       v.qs.forEach(function (q, i) {
         var p = partes[i], bloco = p.h + 8 + R;
         if (y + bloco > ymax && y > (pag === 1 ? yTop1 : y2)) {
           doc.addPage(); pag++; y = cabecalhoContinuacao(doc, h, v.letra) + 2;
         }
+        if ((visual || lm.name!=='padrao') && y + bloco > ymax) throw new Error('Cabeçalho ou questão excede o espaço disponível.');
         /* número */
         doc.setFillColor(INK[0], INK[1], INK[2]); doc.circle(ML + 8, y + 7.4, 8, 'F');
         setF(doc, 'bold', 9.2); doc.setTextColor(255, 255, 255); doc.text(String(i + 1), ML + 8, y + 10.4, { align: 'center' });
-        var yf = drawLines(doc, p.ln, ML + NUM_W, y, FS, INK);
+        var yf = drawLines(doc, p.ln, ML + NUM_W, y, lm.fs, INK);
         /* guias de resolução */
-        var ya = Math.max(yf, y + 15) + 8;
+        var ya = Math.max(yf, y + 15);
+        if (p.scene) {
+          drawFigure(doc,p.scene,ML+NUM_W+(tw-p.scene.width*lm.scale)/2,ya+lm.figureGap,lm.scale);
+          ya += lm.figureGap + p.scene.height*lm.scale;
+        }
+        ya += 8;
         doc.setDrawColor(GUIDE[0], GUIDE[1], GUIDE[2]); doc.setLineWidth(0.7);
         for (var gy = ya + 24; gy <= ya + R - 2; gy += 24) doc.line(ML + NUM_W, gy, ML + CW, gy);
         y = ya + R + gap;
@@ -1247,7 +1339,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const old = legacy.encodeCode(c);
     return c.engine === 1 ? old : old.replace(/^prova-/, 'prova-v2-');
   }
-  function buildV2(c) {
+  function buildV2(c, geometryGenerator) {
     const chosen = TOPICS.filter((t,i) => c.mask & (1 << i));
     const pr = makeRng(mix(c.seed, 7));
     const order = pr.shuffle(chosen);
@@ -1273,7 +1365,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           if (p.subtype !== null) rng.int = function(a,b) {
             return a===0 && b===1 ? p.subtype : originalInt.call(rng,a,b);
           };
-          const candidate = gen.f(rng);
+          const candidate = (geometryGenerator && geometryGenerator(gen.id, rng)) || gen.f(rng);
           candidate.q = candidate.q.replace('Calcule o seu área.', 'Calcule a sua área.');
           // GP-BUG-004: corrigir apenas a flexão das respostas V2.
           if (gen.id === 'rt3a' && candidate.a === '1 dias') candidate.a = '1 dia';
@@ -1293,8 +1385,209 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   root.GeradorCore = Object.assign({},legacy,{
     encodeCode, decodeCode,
+    buildWithGeometry: (c, generator) => buildV2(c, generator),
     buildExam: c => c.engine === 1 ? legacy.buildExam(c) : buildV2(c)
   });
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* core-v21: dados geométricos estruturados, sem ativação na interface (A2). */
+(function(root) {
+  'use strict';
+  const base = root.GeradorCore;
+  const ENGINE = 21;
+  const prefix = 'prova-v21-';
+  const models = new Set(['ar1a','ar1b','ar2a','ar2b','ar3a','ar3b']);
+  const cm = n => '<b>' + n + ' cm</b>';
+  const cm2 = n => '<b>' + n + ' cm²</b>';
+  const figure = (kind, measures) => ({schema:1, kind, unit:'cm', measures});
+  function decimal(n) {
+    const p = (Math.round(n*100)/100).toFixed(2).replace(/\.?0+$/, '').split('.');
+    return p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.') + (p[1] ? ','+p[1] : '');
+  }
+  function generateGeometry(id,r) {
+    if (!models.has(id)) return null;
+    let b,h,l,per,B,s,R,A;
+    switch(id) {
+      case 'ar1a':
+        do { b=r.int(3,15); h=r.int(2,12); } while(b===h);
+        per=r.int(0,1)===0;
+        return {q:'Um retângulo tem '+cm(b)+' de base e '+cm(h)+' de altura. Calcule '+(per?'o seu perímetro.':'a sua área.'),a:per?2*(b+h)+' cm':b*h+' cm²',figure:figure('rectangle',{base:b,height:h})};
+      case 'ar1b':
+        l=r.int(3,25); per=r.int(0,1)===0;
+        return {q:'Um quadrado tem lado de '+cm(l)+'. Calcule '+(per?'o seu perímetro.':'a sua área.'),a:per?4*l+' cm':l*l+' cm²',figure:figure('square',{side:l})};
+      case 'ar2a':
+        b=2*r.int(2,10); h=r.int(3,15);
+        return {q:'Um triângulo tem base de '+cm(b)+' e altura de '+cm(h)+'. Calcule a sua área.',a:b*h/2+' cm²',figure:figure('triangle',{base:b,height:h})};
+      case 'ar2b':
+        l=r.int(3,30); A=l*l;
+        // A medida desconhecida do lado não entra nos metadados da figura.
+        return {q:'A área de um quadrado é '+cm2(A)+'. Qual é o seu perímetro?',a:4*l+' cm',figure:figure('square',{area:A})};
+      case 'ar3a':
+        R=r.int(2,25);
+        return {q:'Um círculo tem raio de '+cm(R)+'. Usando π = <b>3,14</b>, calcule a sua área.',a:decimal(314*R*R/100)+' cm²',figure:figure('circle',{radius:R})};
+      case 'ar3b':
+        B=r.int(8,16); s=r.int(3,B-2); h=2*r.int(2,6);
+        return {q:'Um trapézio tem bases de '+cm(B)+' e '+cm(s)+' e altura de '+cm(h)+'. Calcule a sua área.',a:(B+s)*h/2+' cm²',figure:figure('trapezoid',{majorBase:B,minorBase:s,height:h})};
+    }
+  }
+  // B1: nova revisão visual; códigos V21 anteriores continuam reproduzíveis.
+  const FRACTION_ENGINE = 211, fractionPrefix = 'prova-v21f-';
+  const F=(n,d)=>'<span class="frac"><span class="n">'+n+'</span><span class="d">'+d+'</span></span>';
+  const gcd=(a,b)=>b?gcd(b,a%b):a;
+  const Fs=(n,d)=>{const g=gcd(n,d);n/=g;d/=g;return d===1?String(n):F(n,d);};
+  function generateFraction(id,r) {
+    let a,b,c,d,N,op,answer,operands;
+    switch(id) {
+      case 'fr1a':
+        d=r.int(3,12);a=r.int(1,d-1);b=r.int(1,d-1);
+        operands=[[a,d],[b,d]];op='+';answer=Fs(a+b,d);break;
+      case 'fr1b':
+        do {d=r.int(4,12);a=r.int(2,d-1);b=r.int(1,d-1);}while(a<=b);
+        operands=[[a,d],[b,d]];op=base.MINUS;answer=Fs(a-b,d);break;
+      case 'fr2':
+        b=r.pick([2,3,4,5,6]);d=r.pick([2,3,4,5,6,8].filter(v=>v!==b));
+        a=r.int(1,b-1);c=r.int(1,d-1);
+        operands=[[a,b],[c,d]];op='+';answer=Fs(a*d+c*b,b*d);break;
+      case 'fr3a':
+        a=r.int(1,8);b=r.int(a+1,9);c=r.int(1,8);d=r.int(c+1,9);
+        operands=[[a,b],[c,d]];op='÷';answer=Fs(a*d,b*c);break;
+      case 'fr3b':
+        b=r.pick([3,4,5,6,8]);a=r.int(1,b-1);N=b*r.int(3,12);
+        return {q:'Calcule <span class="eq">'+F(a,b)+'</span> de <b>'+N+'</b>.',a:String(a*N/b),figure:{schema:1,kind:'fraction',operation:'of',operands:[[a,b]],total:N}};
+      default: return null;
+    }
+    return {q:'Calcule e simplifique: <span class="eq">'+F(...operands[0])+' '+op+' '+F(...operands[1])+'</span>',a:answer,figure:{schema:1,kind:'fraction',operation:op,operands}};
+  }
+  function encodeCode(c) {
+    if(c.engine===FRACTION_ENGINE) return base.encodeCode(Object.assign({},c,{engine:2})).replace(/^prova-v2-/,fractionPrefix);
+    return c.engine===ENGINE ? base.encodeCode(Object.assign({},c,{engine:2})).replace(/^prova-v2-/,prefix) : base.encodeCode(c);
+  }
+  function decodeCode(input) {
+    const s=String(input||'').trim().toLowerCase().replace(/^#/,'');
+    if(s.startsWith(fractionPrefix)) {
+      const c=base.decodeCode('prova-v2-'+s.slice(fractionPrefix.length));
+      return c ? Object.assign({},c,{engine:FRACTION_ENGINE}) : null;
+    }
+    if(!s.startsWith(prefix)) return base.decodeCode(s);
+    const c=base.decodeCode('prova-v2-'+s.slice(prefix.length));
+    return c ? Object.assign({},c,{engine:ENGINE}) : null;
+  }
+  function buildExam(c) {
+    if(c.engine===FRACTION_ENGINE) return base.buildWithGeometry(c,(id,r)=>generateGeometry(id,r)||generateFraction(id,r));
+    return c.engine===ENGINE ? base.buildWithGeometry(c,generateGeometry) : base.buildExam(c);
+  }
+  root.GeradorVisualCore=Object.assign({},base,{encodeCode,decodeCode,buildExam});
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* geometry-svg: cena vetorial compartilhável com o futuro PDF (GP-2.1-A3). */
+(function(root) {
+  'use strict';
+  const W=320,H=180;
+  const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=900;
+  function fractionScene(f) {
+    const ops=f.operands, single=f.operation==='of';
+    if(f.schema!==1||!['+','−','÷','of'].includes(f.operation)||!Array.isArray(ops)||ops.length!==(single?1:2)||
+      !ops.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger)&&p[0]>0&&p[0]<p[1]&&p[1]<=12)||
+      (single?(!Number.isSafeInteger(f.total)||f.total<=0||f.total%ops[0][1]!==0):Object.hasOwn(f,'total'))) throw new Error('Fração inválida.');
+    const elements=[];
+    ops.forEach(([n,d],i)=>{
+      const y=24+i*45,w=240/d;
+      elements.push({type:'text',x:160,y:y-6,text:n+' de '+d+' partes',anchor:'middle'});
+      for(let j=0;j<d;j++) elements.push({type:'rect',x:40+j*w,y,w,h:20,filled:j<n});
+    });
+    if(single) elements.push({type:'text',x:160,y:62,text:'Total: '+f.total,anchor:'middle'});
+    return {width:320,height:single?76:100,description:ops.map(([n,d])=>n+' de '+d+' partes iguais').join('; ')+(single?'; quantidade total '+f.total:''),elements};
+  }
+  function scene(f) {
+    if(f&&f.kind==='fraction') return fractionScene(f);
+    if(!f||f.schema!==1||f.unit!=='cm'||!f.measures) throw new Error('Figura inválida.');
+    const m=f.measures;
+    const keys={
+      rectangle:['base','height'], triangle:['base','height'], circle:['radius'],
+      trapezoid:['majorBase','minorBase','height'],
+      square:Object.hasOwn(m,'area')?['area']:['side']
+    }[f.kind];
+    if(!Array.isArray(keys)||Object.keys(m).length!==keys.length||!keys.every(k=>Object.hasOwn(m,k)&&positive(m[k]))) throw new Error('Medidas inválidas.');
+    if(f.kind==='trapezoid'&&m.majorBase<=m.minorBase) throw new Error('Bases inválidas.');
+    const elements=[];
+    const line=(x1,y1,x2,y2,dash=false)=>elements.push({type:'line',x1,y1,x2,y2,dash});
+    const polygon=points=>elements.push({type:'polygon',points});
+    const rect=(x,y,w,h)=>elements.push({type:'rect',x,y,w,h});
+    const circle=(cx,cy,r,solid=false)=>elements.push({type:'circle',cx,cy,r,solid});
+    const label=(x,y,text,anchor='middle')=>elements.push({type:'text',x,y,text,anchor});
+    const cm=n=>n+' cm';
+    function horizontal(x1,x2,y,text) {
+      line(x1,y,x2,y);line(x1,y-4,x1,y+4);line(x2,y-4,x2,y+4);
+      label((x1+x2)/2,y+19,text);
+    }
+    function vertical(x,y1,y2,text) {
+      line(x,y1,x,y2);line(x-4,y1,x+4,y1);line(x-4,y2,x+4,y2);
+      label(x+8,(y1+y2)/2+5,text,'start');
+    }
+    function bounds(b,h) {
+      const s=Math.min(180/b,104/h),w=b*s,t=h*s;
+      return {x:135-w/2,y:83-t/2,w,h:t};
+    }
+    let description;
+    if(f.kind==='rectangle'||f.kind==='triangle'||f.kind==='trapezoid') {
+      const b=f.kind==='trapezoid'?m.majorBase:m.base;
+      const {x,y,w,h}=bounds(b,m.height),bottom=y+h,right=x+w;
+      if(f.kind==='rectangle') {
+        rect(x,y,w,h);
+        description='Retângulo: base '+cm(b)+', altura '+cm(m.height)+'.';
+      } else if(f.kind==='triangle') {
+        polygon([[x,bottom],[135,y],[right,bottom]]);
+        line(135,y,135,bottom,true);
+        line(135,bottom-7,142,bottom-7);line(142,bottom-7,142,bottom);
+        description='Triângulo: base '+cm(b)+', altura perpendicular '+cm(m.height)+'.';
+      } else {
+        const topw=w*m.minorBase/b, left=135-topw/2, tr=135+topw/2;
+        polygon([[x,bottom],[left,y],[tr,y],[right,bottom]]);
+        line(left,y,left,bottom,true);
+        line(left,bottom-7,left+7,bottom-7);line(left+7,bottom-7,left+7,bottom);
+        label(135,y-10,cm(m.minorBase));
+        description='Trapézio: base maior '+cm(b)+', base menor '+cm(m.minorBase)+', altura perpendicular '+cm(m.height)+'.';
+      }
+      horizontal(x,right,bottom+10,cm(b));
+      vertical(right+12,y,bottom,cm(m.height));
+    } else if(f.kind==='square') {
+      const inverse=Object.hasOwn(m,'area');
+      rect(85,25,100,100);
+      if(inverse) {
+        label(135,80,'A = '+m.area+' cm²');
+        horizontal(85,185,136,'x');
+        description='Quadrado: área '+m.area+' cm²; lado desconhecido x.';
+      } else {
+        horizontal(85,185,136,cm(m.side));
+        description='Quadrado: lado '+cm(m.side)+'.';
+      }
+    } else {
+      circle(135,83,54);
+      circle(135,83,2.6,true);
+      line(135,83,189,83);
+      label(162,73,cm(m.radius));
+      description='Círculo: raio '+cm(m.radius)+'.';
+    }
+    return {width:W,height:H,description,elements};
+  }
+  const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function svg(f) {
+    const s=scene(f), ink='#172033', fill='#f3f5f8';
+    const body=s.elements.map(e=>{
+      switch(e.type) {
+        case 'line':return '<line x1="'+e.x1+'" y1="'+e.y1+'" x2="'+e.x2+'" y2="'+e.y2+'" stroke="'+ink+'" stroke-width="1.5"'+(e.dash?' stroke-dasharray="4 3"':'')+'/>';
+        case 'polygon':return '<polygon points="'+e.points.map(p=>p.join(',')).join(' ')+'" stroke="'+ink+'" stroke-width="2" fill="'+fill+'"/>';
+        case 'rect':return '<rect x="'+e.x+'" y="'+e.y+'" width="'+e.w+'" height="'+e.h+'" stroke="'+ink+'" stroke-width="2" fill="'+(e.filled===true?'#64748b':e.filled===false?'#ffffff':fill)+'"/>';
+        case 'circle':return '<circle cx="'+e.cx+'" cy="'+e.cy+'" r="'+e.r+'" stroke="'+ink+'" stroke-width="1.5" fill="'+(e.solid?ink:fill)+'"/>';
+        case 'text':return '<text x="'+e.x+'" y="'+e.y+'" text-anchor="'+e.anchor+'" font-family="Arial,sans-serif" font-size="14" fill="'+ink+'">'+escape(e.text)+'</text>';
+      }
+      throw new Error('Primitiva inválida.');
+    }).join('');
+    return '<svg class="geo-figure" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+s.width+' '+s.height+'" width="'+s.width+'" height="'+s.height+'" role="img" aria-label="'+escape(s.description)+'"><title>'+escape(s.description)+'</title>'+body+'</svg>';
+  }
+  root.GeradorGeometry=Object.freeze({scene,svg});
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -1313,17 +1606,24 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     FORM_EMAIL_ENTRY: 'entry.1962483712'
   };
 
-  var Core = window.GeradorCore;
+  var Core = window.GeradorVisualCore;
   var TOPICS = Core.TOPICS, buildExam = Core.buildExam, encodeCode = Core.encodeCode, decodeCode = Core.decodeCode;
   var LEVELS = ['Fácil', 'Médio', 'Difícil'];
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  var DEFAULT = { mask: 7, n: 6, v: 3, l: 2, seed: 20261115, engine: 2 };
+  var DEFAULT = { mask: 7, n: 6, v: 3, l: 2, seed: 20261115, engine: 211 };
   var cfg = Object.assign({}, DEFAULT);
   var fromHash = decodeCode(location.hash);
   if (fromHash) cfg = fromHash;
   var exam = null, ativa = 0, validCfg = null;
+  var layoutKey='gp21-layout', modo='padrao';
+  function validMode(s) { return ['padrao','compacto','ampliado'].includes(s)?s:'padrao'; }
+  try { modo=validMode(window.localStorage.getItem(layoutKey)); } catch(e) { /* private mode */ }
+  function syncLayout() {
+    $('#modoLayout').value=modo;
+    $('#dicaLayout').textContent=({padrao:'Padrão: diagramação original homologada.',compacto:'Compacto: menos espaço para cálculos e menor consumo de papel.',ampliado:'Ampliado: fonte maior e mais espaço para cálculos.'})[modo]+' O código matemático não muda.';
+  }
 
   /* ---------- controles ---------- */
   function buildControls() {
@@ -1361,8 +1661,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     return Math.round(Math.max(1.1, Math.min(4.2, r)) * 10) / 10; }
 
   function folhaProva(ver, code, h) {
-    var lis = ver.qs.map(function (q) { return '<li><div class="enun"><div>' + q.q + '</div></div><div class="resolucao"></div></li>'; }).join('');
-    return '<section class="folha prova" data-aba="' + ver.letra + '" style="--res:' + resAltura(cfg.n) + 'cm">' +
+    var lis = ver.qs.map(function (q) { return '<li><div class="enun'+(q.figure?' visual-enun':'')+'"><div>' + q.q + (q.figure?window.GeradorGeometry.svg(q.figure):'') + '</div></div><div class="resolucao"></div></li>'; }).join('');
+    return '<section class="folha prova" data-layout="' + modo + '" data-aba="' + ver.letra + '" style="--res:' + resAltura(cfg.n) + 'cm">' +
       '<header><div class="cab-top"><strong>' + (h.escola ? esc(h.escola) : 'Escola') + '</strong><span class="tag">Versão ' + ver.letra + '</span></div>' +
       '<h2>' + esc(h.titulo) + '</h2>' +
       '<div class="cab-meta">' + cp('Professor(a):', h.prof, 'larga') + cp('Turma:', h.turma) + cp('Data:', h.data) + '</div>' +
@@ -1383,7 +1683,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       '<footer class="pe"><span>Código ' + code.toUpperCase() + '</span>' + (h.marca ? '<span>' + esc(CONFIG.MARCA) + '</span>' : '') + '</footer></section>';
   }
 
+  function hasFigures() { return exam.versions.some(function(v) { return v.qs.some(function(q) { return !!q.figure; }); }); }
   function render() {
+    syncLayout();
     var code = encodeCode(cfg), h = header();
     var tabs = exam.versions.map(function (v, i) { return '<button type="button" role="tab" data-i="' + i + '">Versão ' + v.letra + '</button>'; });
     tabs.push('<button type="button" role="tab" class="gab" data-i="G">Gabarito</button>');
@@ -1392,6 +1694,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     if (ativa !== 'G' && ativa >= exam.versions.length) ativa = 0;
     pintarAbas();
     $('#codigo').textContent = code.toUpperCase();
+    $('#pdfProvas').disabled = false;
+    $('#dicaVisual').hidden = !hasFigures();
     try { history.replaceState(null, '', '#' + code); } catch (e) { try { location.hash = code; } catch (e2) { /* sem rota */ } }
     var url = linkDaProva(code);
     $('#zap').href = 'https://wa.me/?text=' + encodeURIComponent('Olha esse gerador de provas de matemática com versões diferentes para cada aluno: ' + url);
@@ -1410,7 +1714,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     catch (e) { if (validCfg) { cfg = Object.assign({}, validCfg); syncControls(); render(); } toast('Não consegui montar questões distintas. Tente outra configuração ou sorteie novamente.'); return false; }
   }
   function novaConfiguracao() {
-    cfg.engine = 2;
+    cfg.engine = 211;
     if (!Number.isSafeInteger(cfg.seed) || cfg.seed < 0 || cfg.seed > 1073741823) cfg.seed = DEFAULT.seed;
     gerar();
   }
@@ -1432,7 +1736,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     $('#segL').addEventListener('change', function (e) { cfg.l = +e.target.value; novaConfiguracao(); });
     ['#fTitulo', '#fEscola', '#fProf', '#fTurma', '#fData'].forEach(function (s) { $(s).addEventListener('input', render); });
     $('#fMarca').addEventListener('change', render);
-    $('#sortear').addEventListener('click', function () { cfg.engine = 2; cfg.seed = Math.floor(Math.random() * 1073741823) + 1; if (gerar()) toast('Novas questões sorteadas.'); });
+    $('#modoLayout').addEventListener('change', function(e) {
+      modo=validMode(e.target.value);
+      try { window.localStorage.setItem(layoutKey,modo); } catch(err) { /* private mode */ }
+      render();
+    });
+    $('#sortear').addEventListener('click', function () { cfg.engine = 211; cfg.seed = Math.floor(Math.random() * 1073741823) + 1; if (gerar()) toast('Novas questões sorteadas.'); });
     $('#abas').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       ativa = b.dataset.i === 'G' ? 'G' : +b.dataset.i; pintarAbas();
@@ -1490,7 +1799,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       var code = encodeCode(cfg), h = header(), doc, nome;
       try {
         if (tipo === 'gabarito') { doc = window.GeradorPDF.gabarito(jsPDF, exam, h, code, CONFIG.MARCA); nome = code + '-gabarito.pdf'; }
-        else { doc = window.GeradorPDF.provas(jsPDF, exam, h, code, CONFIG.MARCA); nome = code + '-provas.pdf'; }
+        else { doc = window.GeradorPDF.provas(jsPDF, exam, h, code, CONFIG.MARCA, modo); nome = code + (modo==='padrao'?'':'-'+modo) + '-provas.pdf'; }
       } catch (e) { toast('Não consegui montar o PDF. Tente de novo.'); return; }
       entregarPdf(doc, nome);
     }
