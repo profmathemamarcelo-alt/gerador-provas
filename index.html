@@ -173,6 +173,16 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
   .cp.larga .cp-v { min-width: 9em; }
 }
 
+/* GP-BUG-005: campos legíveis e foco móvel sem restringir o zoom do usuário.
+   Mantém as regras de impressão e os motores de geração inalterados. */
+@media screen and (max-width: 880px) {
+  .campos input[type=text], .abrir input, .leadbox input[type=email] {
+    font-size: max(16px, 1rem);
+    min-width: 0;
+  }
+  .campos, .campos label { min-width: 0; }
+}
+
 /* ---------- impressão ---------- */
 @page { size: A4; margin: 14mm 14mm 16mm 18mm; }
 @media print {
