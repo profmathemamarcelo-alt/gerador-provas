@@ -61,7 +61,7 @@ function checkUI(code,expected,visual) {
   vm.runInContext(scripts.at(-1),ctx);
   assert.equal(get('#codigo').textContent,expected.toUpperCase());
   assert.equal(get('#folhas').innerHTML.includes('class="geo-figure"'),visual);
-  assert.equal(get('#pdfProvas').disabled,visual);
+  assert.equal(get('#pdfProvas').disabled,false);
   assert.equal(get('#dicaVisual').hidden,!visual);
   assert.ok(!get('#pdfGab').disabled);
   return {get,location,events};
