@@ -277,7 +277,7 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
         <button type="button" class="btn destaque" id="pdfGab">PDF do gabarito</button>
         <a class="btn" id="zap" href="#" target="_blank" rel="noopener">Enviar a um colega</a>
       </div>
-      <p class="pequeno dica no-print" id="dicaVisual" role="status" hidden>Prévia visual em homologação. PDF das provas com figuras será habilitado no bloco A4; o gabarito continua disponível.</p>
+      <p class="pequeno dica no-print" id="dicaVisual" role="status" hidden>PDF com figuras vetoriais: confira a paginação e as medidas antes de aplicar.</p>
       <p class="pequeno dica no-print" id="dicaPdf">Salve ou envie o PDF pelo WhatsApp. Mande à escola só o PDF das provas e guarde o do gabarito com você. Papel A4.</p>
       <p class="pequeno dica no-print">Prefere imprimir direto do computador? <button type="button" class="linkbtn" id="impProvas">Imprimir provas</button> · <button type="button" class="linkbtn" id="impGab">Imprimir gabarito</button></p>
 
@@ -859,6 +859,46 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 
   /* ---------- provas ---------- */
   var NUM_W = 25;
+  /* GP-2.1-A4: same scene as SVG, drawn with native PDF vector primitives. */
+  var GEO_SCALE = 0.7, GEO_GAP = 6;
+  function drawFigure(doc, scene, x, y) {
+    var k = GEO_SCALE, ink = [23,32,51], fill = [243,245,248];
+    var X = function(v) { return x + v*k; }, Y = function(v) { return y + v*k; };
+    doc.saveGraphicsState();
+    try {
+      doc.setDrawColor.apply(doc,ink);
+      doc.setFillColor.apply(doc,fill);
+      doc.setTextColor.apply(doc,ink);
+      scene.elements.forEach(function(e) {
+        doc.setLineDashPattern([],0);
+        doc.setLineWidth((e.type==='rect'||e.type==='polygon'?2:1.5)*k);
+        switch(e.type) {
+          case 'line':
+            if(e.dash) doc.setLineDashPattern([4*k,3*k],0);
+            doc.line(X(e.x1),Y(e.y1),X(e.x2),Y(e.y2)); break;
+          case 'rect':
+            doc.rect(X(e.x),Y(e.y),e.w*k,e.h*k,'FD'); break;
+          case 'polygon':
+            var deltas=e.points.slice(1).map(function(p,i) {
+              return [(p[0]-e.points[i][0])*k,(p[1]-e.points[i][1])*k];
+            });
+            doc.lines(deltas,X(e.points[0][0]),Y(e.points[0][1]),[1,1],'FD',true); break;
+          case 'circle':
+            doc.setFillColor.apply(doc,e.solid?ink:fill);
+            doc.circle(X(e.cx),Y(e.cy),e.r*k,e.solid?'F':'FD');
+            doc.setFillColor.apply(doc,fill); break;
+          case 'text':
+            setF(doc,'normal',14*k);
+            doc.text(e.text,X(e.x),Y(e.y),{align:e.anchor==='middle'?'center':'left'});
+            break;
+          default: throw new Error('Primitiva geométrica inválida.');
+        }
+      });
+    } finally {
+      doc.setLineDashPattern([],0);
+      doc.restoreGraphicsState();
+    }
+  }
   function simula(alturasQ, R, y1, y2, gap) { /* quantas páginas com espaço R */
     var pag = 1, y = y1, ymax = PH - MB - 6;
     alturasQ.forEach(function (hq) {
@@ -868,14 +908,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     });
     return pag;
   }
-  function escolheR(alturasQ, y1, y2, gap) {
-    var n = alturasQ.length, alvo = Math.max(1, Math.ceil(n / 6));
+  function escolheR(alturasQ, y1, y2, gap, visual) {
+    var minimo = visual ? 50 : 26;
+    var n = alturasQ.length, alvo = Math.max(1, Math.ceil(n / (visual ? 3 : 6)));
     for (var P = alvo; P < alvo + 6; P++) {
-      var lo = 26, hi = 128, best = -1;
+      var lo = minimo, hi = 128, best = -1;
       while (lo <= hi) { var mid = (lo + hi) >> 1; if (simula(alturasQ, mid, y1, y2, gap) <= P) { best = mid; lo = mid + 1; } else hi = mid - 1; }
       if (best > 0) return { R: best, P: P };
     }
-    return { R: 26, P: simula(alturasQ, 26, y1, y2, gap) };
+    return { R: minimo, P: simula(alturasQ, minimo, y1, y2, gap) };
   }
 
   function provas(jsPDF, exam, h, code, brand) {
@@ -885,23 +926,35 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     exam.versions.forEach(function (v) {
       /* medidas das questões desta versão */
       var tw = CW - NUM_W;
-      var partes = v.qs.map(function (q) { var ln = layout(doc, parse(q.q, 'normal'), tw, FS); return { ln: ln, h: Math.max(blockH(ln), 15) }; });
+      var visual = v.qs.some(function(q) { return !!q.figure; });
+      var partes = v.qs.map(function(q) {
+        var ln = layout(doc, parse(q.q,'normal'), tw, FS);
+        var scene = q.figure ? root.GeradorGeometry.scene(q.figure) : null;
+        var textH = Math.max(blockH(ln),15);
+        return {ln:ln, scene:scene, textH:textH, h:textH+(scene?GEO_GAP+scene.height*GEO_SCALE:0)};
+      });
       if (!primeira) doc.addPage(); primeira = false;
       var yTop1 = cabecalhoProva(doc, h, v.letra) + 2;
       var y2 = MT + 32 + 2, gap = 10;
-      var esc = escolheR(partes.map(function (p) { return p.h; }), yTop1, y2, gap);
+      var esc = escolheR(partes.map(function (p) { return p.h; }), yTop1, y2, gap, visual);
       var R = esc.R, y = yTop1, ymax = PH - MB - 6, pagIni = doc.getNumberOfPages(), pag = 1;
       v.qs.forEach(function (q, i) {
         var p = partes[i], bloco = p.h + 8 + R;
         if (y + bloco > ymax && y > (pag === 1 ? yTop1 : y2)) {
           doc.addPage(); pag++; y = cabecalhoContinuacao(doc, h, v.letra) + 2;
         }
+        if (visual && y + bloco > ymax) throw new Error('Cabeçalho ou questão excede o espaço disponível.');
         /* número */
         doc.setFillColor(INK[0], INK[1], INK[2]); doc.circle(ML + 8, y + 7.4, 8, 'F');
         setF(doc, 'bold', 9.2); doc.setTextColor(255, 255, 255); doc.text(String(i + 1), ML + 8, y + 10.4, { align: 'center' });
         var yf = drawLines(doc, p.ln, ML + NUM_W, y, FS, INK);
         /* guias de resolução */
-        var ya = Math.max(yf, y + 15) + 8;
+        var ya = Math.max(yf, y + 15);
+        if (p.scene) {
+          drawFigure(doc,p.scene,ML+NUM_W+(tw-p.scene.width*GEO_SCALE)/2,ya+GEO_GAP);
+          ya += GEO_GAP + p.scene.height*GEO_SCALE;
+        }
+        ya += 8;
         doc.setDrawColor(GUIDE[0], GUIDE[1], GUIDE[2]); doc.setLineWidth(0.7);
         for (var gy = ya + 24; gy <= ya + R - 2; gy += 24) doc.line(ML + NUM_W, gy, ML + CW, gy);
         y = ya + R + gap;
@@ -1548,7 +1601,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     if (ativa !== 'G' && ativa >= exam.versions.length) ativa = 0;
     pintarAbas();
     $('#codigo').textContent = code.toUpperCase();
-    $('#pdfProvas').disabled = hasFigures();
+    $('#pdfProvas').disabled = false;
     $('#dicaVisual').hidden = !hasFigures();
     try { history.replaceState(null, '', '#' + code); } catch (e) { try { location.hash = code; } catch (e2) { /* sem rota */ } }
     var url = linkDaProva(code);
@@ -1643,7 +1696,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       salvarArquivo(blob, nome);
     }
     function gerarPdf(tipo) {
-      if (tipo === 'provas' && hasFigures()) { toast('PDF vetorial em homologação (A4).'); return; }
       var jsPDF = window.jspdf && window.jspdf.jsPDF;
       if (!jsPDF || !window.GeradorPDF) { toast('Não consegui montar o PDF neste navegador. Use Imprimir.'); return; }
       var code = encodeCode(cfg), h = header(), doc, nome;
