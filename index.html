@@ -1217,6 +1217,74 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
 
 </script>
 <script>
+/* core-v2: mantém core v1 intacto; fixa subtipos por posição, com códigos versionados. */
+(function(root) {
+  'use strict';
+  const legacy = root.GeradorCore;
+  const {TOPICS, LETRAS, makeRng, mix} = legacy;
+  const splitTypes = new Set(['ar1a','ar1b','eq1a']);
+  function decodeCode(input) {
+    const s = String(input || '').trim().toLowerCase().replace(/^#/, '');
+    if (s.startsWith('prova-v2-')) {
+      const c = legacy.decodeCode('prova-' + s.slice(9));
+      if (!c || !Number.isSafeInteger(c.seed) || c.seed < 0 || c.seed > 1073741823) return null;
+      return Object.assign(c, {engine: 2});
+    }
+    const c = legacy.decodeCode(s);
+    return c ? Object.assign(c, {engine: 1}) : null;
+  }
+  function encodeCode(c) {
+    const old = legacy.encodeCode(c);
+    return c.engine === 1 ? old : old.replace(/^prova-/, 'prova-v2-');
+  }
+  function buildV2(c) {
+    const chosen = TOPICS.filter((t,i) => c.mask & (1 << i));
+    const pr = makeRng(mix(c.seed, 7));
+    const order = pr.shuffle(chosen);
+    const plan = [];
+    for (let i=0; i<c.n; i++) {
+      const t = order[i % order.length];
+      const gi = pr.int(0, t.gens[c.l].length-1);
+      const gen = t.gens[c.l][gi];
+      // A semente do subtipo independe da versão e das tentativas de evitar repetição.
+      const subtype = splitTypes.has(gen.id) ? makeRng(mix(c.seed, 2027, i)).int(0,1) : null;
+      plan.push({t, gi, subtype});
+    }
+    const versions = [];
+    for (let v=0; v<c.v; v++) {
+      const qs = [];
+      plan.forEach((p,i) => {
+        const gen = p.t.gens[c.l][p.gi];
+        let item;
+        for (let tries=0; tries<1024; tries++) {
+          const rng = makeRng(mix(c.seed,v,i,tries));
+          const originalInt = rng.int;
+          // Os três modelos legados usam int(0,1) exclusivamente para escolher a operação.
+          if (p.subtype !== null) rng.int = function(a,b) {
+            return a===0 && b===1 ? p.subtype : originalInt.call(rng,a,b);
+          };
+          const candidate = gen.f(rng);
+          candidate.q = candidate.q.replace('Calcule o seu área.', 'Calcule a sua área.');
+          candidate.gid = gen.id;
+          candidate.tema = p.t.nome;
+          if (!qs.some(x=>x.q===candidate.q) && !versions.some(ver=>ver.qs[i].q===candidate.q)) {
+            item = candidate; break;
+          }
+        }
+        if (!item) throw new Error('Não foi possível gerar questões distintas no mesmo modelo.');
+        qs.push(item);
+      });
+      versions.push({letra: LETRAS[v], qs});
+    }
+    return {plan, versions};
+  }
+  root.GeradorCore = Object.assign({},legacy,{
+    encodeCode, decodeCode,
+    buildExam: c => c.engine === 1 ? legacy.buildExam(c) : buildV2(c)
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
 (function () {
   'use strict';
   /* ===== CONFIGURAÇÃO (edite aqui) =====
@@ -1238,11 +1306,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  var DEFAULT = { mask: 7, n: 6, v: 3, l: 2, seed: 20261115 };
+  var DEFAULT = { mask: 7, n: 6, v: 3, l: 2, seed: 20261115, engine: 2 };
   var cfg = Object.assign({}, DEFAULT);
   var fromHash = decodeCode(location.hash);
   if (fromHash) cfg = fromHash;
-  var exam = null, ativa = 0;
+  var exam = null, ativa = 0, validCfg = null;
 
   /* ---------- controles ---------- */
   function buildControls() {
@@ -1324,7 +1392,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   function linkDaProva(code) { return location.href.split('#')[0] + '#' + code; }
 
-  function gerar() { exam = buildExam(cfg); render(); }
+  function gerar() {
+    try { var next = buildExam(cfg); exam = next; validCfg = Object.assign({}, cfg); render(); return true; }
+    catch (e) { if (validCfg) { cfg = Object.assign({}, validCfg); syncControls(); render(); } toast('Não consegui montar questões distintas. Tente outra configuração ou sorteie novamente.'); return false; }
+  }
+  function novaConfiguracao() {
+    cfg.engine = 2;
+    if (!Number.isSafeInteger(cfg.seed) || cfg.seed < 0 || cfg.seed > 1073741823) cfg.seed = DEFAULT.seed;
+    gerar();
+  }
 
   /* ---------- eventos ---------- */
   function toast(msg) {
@@ -1335,15 +1411,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     $('#chips').addEventListener('change', function (e) {
       var i = +e.target.value, novo = cfg.mask ^ (1 << i);
       if (novo === 0) { e.target.checked = true; toast('Deixe pelo menos um tema marcado.'); return; }
-      cfg.mask = novo; gerar();
+      cfg.mask = novo; novaConfiguracao();
     });
-    $('#nMenos').addEventListener('click', function () { if (cfg.n > 2) { cfg.n--; $('#nOut').textContent = cfg.n; gerar(); } });
-    $('#nMais').addEventListener('click', function () { if (cfg.n < 30) { cfg.n++; $('#nOut').textContent = cfg.n; gerar(); } });
-    $('#segV').addEventListener('change', function (e) { cfg.v = +e.target.value; gerar(); });
-    $('#segL').addEventListener('change', function (e) { cfg.l = +e.target.value; gerar(); });
+    $('#nMenos').addEventListener('click', function () { if (cfg.n > 2) { cfg.n--; $('#nOut').textContent = cfg.n; novaConfiguracao(); } });
+    $('#nMais').addEventListener('click', function () { if (cfg.n < 30) { cfg.n++; $('#nOut').textContent = cfg.n; novaConfiguracao(); } });
+    $('#segV').addEventListener('change', function (e) { cfg.v = +e.target.value; novaConfiguracao(); });
+    $('#segL').addEventListener('change', function (e) { cfg.l = +e.target.value; novaConfiguracao(); });
     ['#fTitulo', '#fEscola', '#fProf', '#fTurma', '#fData'].forEach(function (s) { $(s).addEventListener('input', render); });
     $('#fMarca').addEventListener('change', render);
-    $('#sortear').addEventListener('click', function () { cfg.seed = Math.floor(Math.random() * 1073741823) + 1; gerar(); toast('Novas questões sorteadas.'); });
+    $('#sortear').addEventListener('click', function () { cfg.engine = 2; cfg.seed = Math.floor(Math.random() * 1073741823) + 1; if (gerar()) toast('Novas questões sorteadas.'); });
     $('#abas').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       ativa = b.dataset.i === 'G' ? 'G' : +b.dataset.i; pintarAbas();
@@ -1357,7 +1433,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     function abrir() {
       var v = $('#abrir').value.trim(), c = decodeCode(v.indexOf('#') >= 0 ? v.slice(v.indexOf('#')) : v);
       if (!c) { toast('Código inválido. Confira e tente de novo.'); return; }
-      cfg = c; syncControls(); gerar(); toast('Prova aberta.');
+      cfg = c; syncControls(); if (gerar()) toast('Prova aberta.');
     }
     $('#abrirBtn').addEventListener('click', abrir);
     $('#abrir').addEventListener('keydown', function (e) { if (e.key === 'Enter') abrir(); });
