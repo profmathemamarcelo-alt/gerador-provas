@@ -35,6 +35,7 @@ for(const seed of [20261205,12345,1,1073741823]) {
     for(const [i,q] of ver.qs.entries()) {
       questions++;
       assert.ok(!q.q.includes('o seu área'));
+      assert.ok(!/^1 (dias|horas)$/.test(q.a));
       assert.equal(q.gid,e.plan[i].t.gens[l][e.plan[i].gi].id);
       assert.ok(!e.versions.slice(0,j).some(x=>x.qs[i].q===q.q));
       const first=e.versions[0].qs[i];
@@ -59,6 +60,9 @@ for(const seed of [20261205,12345,1,1073741823]) {
 }
 for(const s of ['prova-v3-7-6-32-abc','prova-v2-0-6-32-abc','prova-v2-7-6-32-zzzzzzzzzzzz'])
   assert.equal(core.decodeCode(s),null);
+const b7=core.buildExam(core.decodeCode('prova-v2-1r-u-43-20zrah'));
+assert.equal(b7.versions[2].qs[17].a,'1 hora');
+assert.equal(b7.versions[2].qs[23].a,'1 dia');
 assert.equal(exams,12096);
 assert.equal(questions,400680);
 console.log(JSON.stringify({exams,questions,legacyExams,geometry,equations,status:'PASS'},null,2));
