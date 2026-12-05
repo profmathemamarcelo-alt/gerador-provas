@@ -1247,7 +1247,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     const old = legacy.encodeCode(c);
     return c.engine === 1 ? old : old.replace(/^prova-/, 'prova-v2-');
   }
-  function buildV2(c) {
+  function buildV2(c, geometryGenerator) {
     const chosen = TOPICS.filter((t,i) => c.mask & (1 << i));
     const pr = makeRng(mix(c.seed, 7));
     const order = pr.shuffle(chosen);
@@ -1273,7 +1273,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           if (p.subtype !== null) rng.int = function(a,b) {
             return a===0 && b===1 ? p.subtype : originalInt.call(rng,a,b);
           };
-          const candidate = gen.f(rng);
+          const candidate = (geometryGenerator && geometryGenerator(gen.id, rng)) || gen.f(rng);
           candidate.q = candidate.q.replace('Calcule o seu área.', 'Calcule a sua área.');
           // GP-BUG-004: corrigir apenas a flexão das respostas V2.
           if (gen.id === 'rt3a' && candidate.a === '1 dias') candidate.a = '1 dia';
@@ -1293,8 +1293,65 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   root.GeradorCore = Object.assign({},legacy,{
     encodeCode, decodeCode,
+    buildWithGeometry: (c, generator) => buildV2(c, generator),
     buildExam: c => c.engine === 1 ? legacy.buildExam(c) : buildV2(c)
   });
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* core-v21: dados geométricos estruturados, sem ativação na interface (A2). */
+(function(root) {
+  'use strict';
+  const base = root.GeradorCore;
+  const ENGINE = 21;
+  const prefix = 'prova-v21-';
+  const models = new Set(['ar1a','ar1b','ar2a','ar2b','ar3a','ar3b']);
+  const cm = n => '<b>' + n + ' cm</b>';
+  const cm2 = n => '<b>' + n + ' cm²</b>';
+  const figure = (kind, measures) => ({schema:1, kind, unit:'cm', measures});
+  function decimal(n) {
+    const p = (Math.round(n*100)/100).toFixed(2).replace(/\.?0+$/, '').split('.');
+    return p[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.') + (p[1] ? ','+p[1] : '');
+  }
+  function generateGeometry(id,r) {
+    if (!models.has(id)) return null;
+    let b,h,l,per,B,s,R,A;
+    switch(id) {
+      case 'ar1a':
+        do { b=r.int(3,15); h=r.int(2,12); } while(b===h);
+        per=r.int(0,1)===0;
+        return {q:'Um retângulo tem '+cm(b)+' de base e '+cm(h)+' de altura. Calcule '+(per?'o seu perímetro.':'a sua área.'),a:per?2*(b+h)+' cm':b*h+' cm²',figure:figure('rectangle',{base:b,height:h})};
+      case 'ar1b':
+        l=r.int(3,25); per=r.int(0,1)===0;
+        return {q:'Um quadrado tem lado de '+cm(l)+'. Calcule '+(per?'o seu perímetro.':'a sua área.'),a:per?4*l+' cm':l*l+' cm²',figure:figure('square',{side:l})};
+      case 'ar2a':
+        b=2*r.int(2,10); h=r.int(3,15);
+        return {q:'Um triângulo tem base de '+cm(b)+' e altura de '+cm(h)+'. Calcule a sua área.',a:b*h/2+' cm²',figure:figure('triangle',{base:b,height:h})};
+      case 'ar2b':
+        l=r.int(3,30); A=l*l;
+        // A medida desconhecida do lado não entra nos metadados da figura.
+        return {q:'A área de um quadrado é '+cm2(A)+'. Qual é o seu perímetro?',a:4*l+' cm',figure:figure('square',{area:A})};
+      case 'ar3a':
+        R=r.int(2,25);
+        return {q:'Um círculo tem raio de '+cm(R)+'. Usando π = <b>3,14</b>, calcule a sua área.',a:decimal(314*R*R/100)+' cm²',figure:figure('circle',{radius:R})};
+      case 'ar3b':
+        B=r.int(8,16); s=r.int(3,B-2); h=2*r.int(2,6);
+        return {q:'Um trapézio tem bases de '+cm(B)+' e '+cm(s)+' e altura de '+cm(h)+'. Calcule a sua área.',a:(B+s)*h/2+' cm²',figure:figure('trapezoid',{majorBase:B,minorBase:s,height:h})};
+    }
+  }
+  function encodeCode(c) {
+    return c.engine===ENGINE ? base.encodeCode(Object.assign({},c,{engine:2})).replace(/^prova-v2-/,prefix) : base.encodeCode(c);
+  }
+  function decodeCode(input) {
+    const s=String(input||'').trim().toLowerCase().replace(/^#/,'');
+    if(!s.startsWith(prefix)) return base.decodeCode(s);
+    const c=base.decodeCode('prova-v2-'+s.slice(prefix.length));
+    return c ? Object.assign({},c,{engine:ENGINE}) : null;
+  }
+  function buildExam(c) {
+    return c.engine===ENGINE ? base.buildWithGeometry(c,generateGeometry) : base.buildExam(c);
+  }
+  root.GeradorVisualCore=Object.assign({},base,{encodeCode,decodeCode,buildExam});
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
