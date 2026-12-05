@@ -1275,6 +1275,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
           };
           const candidate = gen.f(rng);
           candidate.q = candidate.q.replace('Calcule o seu área.', 'Calcule a sua área.');
+          // GP-BUG-004: corrigir apenas a flexão das respostas V2.
+          if (gen.id === 'rt3a' && candidate.a === '1 dias') candidate.a = '1 dia';
+          if (gen.id === 'rt3b' && candidate.a === '1 horas') candidate.a = '1 hora';
           candidate.gid = gen.id;
           candidate.tema = p.t.nome;
           if (!qs.some(x=>x.q===candidate.q) && !versions.some(ver=>ver.qs[i].q===candidate.q)) {
