@@ -877,7 +877,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
             if(e.dash) doc.setLineDashPattern([4*k,3*k],0);
             doc.line(X(e.x1),Y(e.y1),X(e.x2),Y(e.y2)); break;
           case 'rect':
-            doc.rect(X(e.x),Y(e.y),e.w*k,e.h*k,'FD'); break;
+            doc.setFillColor.apply(doc,e.filled===true?[100,116,139]:e.filled===false?[255,255,255]:fill);
+            doc.rect(X(e.x),Y(e.y),e.w*k,e.h*k,'FD');
+            doc.setFillColor.apply(doc,fill); break;
           case 'polygon':
             var deltas=e.points.slice(1).map(function(p,i) {
               return [(p[0]-e.points[i][0])*k,(p[1]-e.points[i][1])*k];
@@ -1395,16 +1397,50 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
         return {q:'Um trapézio tem bases de '+cm(B)+' e '+cm(s)+' e altura de '+cm(h)+'. Calcule a sua área.',a:(B+s)*h/2+' cm²',figure:figure('trapezoid',{majorBase:B,minorBase:s,height:h})};
     }
   }
+  // B1: nova revisão visual; códigos V21 anteriores continuam reproduzíveis.
+  const FRACTION_ENGINE = 211, fractionPrefix = 'prova-v21f-';
+  const F=(n,d)=>'<span class="frac"><span class="n">'+n+'</span><span class="d">'+d+'</span></span>';
+  const gcd=(a,b)=>b?gcd(b,a%b):a;
+  const Fs=(n,d)=>{const g=gcd(n,d);n/=g;d/=g;return d===1?String(n):F(n,d);};
+  function generateFraction(id,r) {
+    let a,b,c,d,N,op,answer,operands;
+    switch(id) {
+      case 'fr1a':
+        d=r.int(3,12);a=r.int(1,d-1);b=r.int(1,d-1);
+        operands=[[a,d],[b,d]];op='+';answer=Fs(a+b,d);break;
+      case 'fr1b':
+        do {d=r.int(4,12);a=r.int(2,d-1);b=r.int(1,d-1);}while(a<=b);
+        operands=[[a,d],[b,d]];op=base.MINUS;answer=Fs(a-b,d);break;
+      case 'fr2':
+        b=r.pick([2,3,4,5,6]);d=r.pick([2,3,4,5,6,8].filter(v=>v!==b));
+        a=r.int(1,b-1);c=r.int(1,d-1);
+        operands=[[a,b],[c,d]];op='+';answer=Fs(a*d+c*b,b*d);break;
+      case 'fr3a':
+        a=r.int(1,8);b=r.int(a+1,9);c=r.int(1,8);d=r.int(c+1,9);
+        operands=[[a,b],[c,d]];op='÷';answer=Fs(a*d,b*c);break;
+      case 'fr3b':
+        b=r.pick([3,4,5,6,8]);a=r.int(1,b-1);N=b*r.int(3,12);
+        return {q:'Calcule <span class="eq">'+F(a,b)+'</span> de <b>'+N+'</b>.',a:String(a*N/b),figure:{schema:1,kind:'fraction',operation:'of',operands:[[a,b]],total:N}};
+      default: return null;
+    }
+    return {q:'Calcule e simplifique: <span class="eq">'+F(...operands[0])+' '+op+' '+F(...operands[1])+'</span>',a:answer,figure:{schema:1,kind:'fraction',operation:op,operands}};
+  }
   function encodeCode(c) {
+    if(c.engine===FRACTION_ENGINE) return base.encodeCode(Object.assign({},c,{engine:2})).replace(/^prova-v2-/,fractionPrefix);
     return c.engine===ENGINE ? base.encodeCode(Object.assign({},c,{engine:2})).replace(/^prova-v2-/,prefix) : base.encodeCode(c);
   }
   function decodeCode(input) {
     const s=String(input||'').trim().toLowerCase().replace(/^#/,'');
+    if(s.startsWith(fractionPrefix)) {
+      const c=base.decodeCode('prova-v2-'+s.slice(fractionPrefix.length));
+      return c ? Object.assign({},c,{engine:FRACTION_ENGINE}) : null;
+    }
     if(!s.startsWith(prefix)) return base.decodeCode(s);
     const c=base.decodeCode('prova-v2-'+s.slice(prefix.length));
     return c ? Object.assign({},c,{engine:ENGINE}) : null;
   }
   function buildExam(c) {
+    if(c.engine===FRACTION_ENGINE) return base.buildWithGeometry(c,(id,r)=>generateGeometry(id,r)||generateFraction(id,r));
     return c.engine===ENGINE ? base.buildWithGeometry(c,generateGeometry) : base.buildExam(c);
   }
   root.GeradorVisualCore=Object.assign({},base,{encodeCode,decodeCode,buildExam});
@@ -1416,7 +1452,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   'use strict';
   const W=320,H=180;
   const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=900;
+  function fractionScene(f) {
+    const ops=f.operands, single=f.operation==='of';
+    if(f.schema!==1||!['+','−','÷','of'].includes(f.operation)||!Array.isArray(ops)||ops.length!==(single?1:2)||
+      !ops.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isSafeInteger)&&p[0]>0&&p[0]<p[1]&&p[1]<=12)||
+      (single?(!Number.isSafeInteger(f.total)||f.total<=0||f.total%ops[0][1]!==0):Object.hasOwn(f,'total'))) throw new Error('Fração inválida.');
+    const elements=[];
+    ops.forEach(([n,d],i)=>{
+      const y=24+i*45,w=240/d;
+      elements.push({type:'text',x:160,y:y-6,text:n+' de '+d+' partes',anchor:'middle'});
+      for(let j=0;j<d;j++) elements.push({type:'rect',x:40+j*w,y,w,h:20,filled:j<n});
+    });
+    if(single) elements.push({type:'text',x:160,y:62,text:'Total: '+f.total,anchor:'middle'});
+    return {width:320,height:single?76:100,description:ops.map(([n,d])=>n+' de '+d+' partes iguais').join('; ')+(single?'; quantidade total '+f.total:''),elements};
+  }
   function scene(f) {
+    if(f&&f.kind==='fraction') return fractionScene(f);
     if(!f||f.schema!==1||f.unit!=='cm'||!f.measures) throw new Error('Figura inválida.');
     const m=f.measures;
     const keys={
@@ -1494,13 +1545,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
       switch(e.type) {
         case 'line':return '<line x1="'+e.x1+'" y1="'+e.y1+'" x2="'+e.x2+'" y2="'+e.y2+'" stroke="'+ink+'" stroke-width="1.5"'+(e.dash?' stroke-dasharray="4 3"':'')+'/>';
         case 'polygon':return '<polygon points="'+e.points.map(p=>p.join(',')).join(' ')+'" stroke="'+ink+'" stroke-width="2" fill="'+fill+'"/>';
-        case 'rect':return '<rect x="'+e.x+'" y="'+e.y+'" width="'+e.w+'" height="'+e.h+'" stroke="'+ink+'" stroke-width="2" fill="'+fill+'"/>';
+        case 'rect':return '<rect x="'+e.x+'" y="'+e.y+'" width="'+e.w+'" height="'+e.h+'" stroke="'+ink+'" stroke-width="2" fill="'+(e.filled===true?'#64748b':e.filled===false?'#ffffff':fill)+'"/>';
         case 'circle':return '<circle cx="'+e.cx+'" cy="'+e.cy+'" r="'+e.r+'" stroke="'+ink+'" stroke-width="1.5" fill="'+(e.solid?ink:fill)+'"/>';
         case 'text':return '<text x="'+e.x+'" y="'+e.y+'" text-anchor="'+e.anchor+'" font-family="Arial,sans-serif" font-size="14" fill="'+ink+'">'+escape(e.text)+'</text>';
       }
       throw new Error('Primitiva inválida.');
     }).join('');
-    return '<svg class="geo-figure" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+escape(s.description)+'"><title>'+escape(s.description)+'</title>'+body+'</svg>';
+    return '<svg class="geo-figure" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+s.width+' '+s.height+'" width="'+s.width+'" height="'+s.height+'" role="img" aria-label="'+escape(s.description)+'"><title>'+escape(s.description)+'</title>'+body+'</svg>';
   }
   root.GeradorGeometry=Object.freeze({scene,svg});
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -1527,7 +1578,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  var DEFAULT = { mask: 7, n: 6, v: 3, l: 2, seed: 20261115, engine: 21 };
+  var DEFAULT = { mask: 7, n: 6, v: 3, l: 2, seed: 20261115, engine: 211 };
   var cfg = Object.assign({}, DEFAULT);
   var fromHash = decodeCode(location.hash);
   if (fromHash) cfg = fromHash;
@@ -1621,7 +1672,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     catch (e) { if (validCfg) { cfg = Object.assign({}, validCfg); syncControls(); render(); } toast('Não consegui montar questões distintas. Tente outra configuração ou sorteie novamente.'); return false; }
   }
   function novaConfiguracao() {
-    cfg.engine = 21;
+    cfg.engine = 211;
     if (!Number.isSafeInteger(cfg.seed) || cfg.seed < 0 || cfg.seed > 1073741823) cfg.seed = DEFAULT.seed;
     gerar();
   }
@@ -1643,7 +1694,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
     $('#segL').addEventListener('change', function (e) { cfg.l = +e.target.value; novaConfiguracao(); });
     ['#fTitulo', '#fEscola', '#fProf', '#fTurma', '#fData'].forEach(function (s) { $(s).addEventListener('input', render); });
     $('#fMarca').addEventListener('change', render);
-    $('#sortear').addEventListener('click', function () { cfg.engine = 21; cfg.seed = Math.floor(Math.random() * 1073741823) + 1; if (gerar()) toast('Novas questões sorteadas.'); });
+    $('#sortear').addEventListener('click', function () { cfg.engine = 211; cfg.seed = Math.floor(Math.random() * 1073741823) + 1; if (gerar()) toast('Novas questões sorteadas.'); });
     $('#abas').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       ativa = b.dataset.i === 'G' ? 'G' : +b.dataset.i; pintarAbas();
