@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "1.0.0",
+  "scope": "Seleção inicial de habilidades para a matriz GP-2.2-A1; não representa toda a BNCC.",
+  "source": {
+    "id": "bncc-mec-2018",
+    "publisher": "Ministério da Educação",
+    "title": "Base Nacional Comum Curricular",
+    "editionYear": 2018,
+    "url": "https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf",
+    "verifiedOn": "2026-12-06",
+    "pageConvention": "printedPage: número impresso; pdfPage: posição 1-based no PDF consultado",
+    "descriptionType": "Síntese pedagógica do projeto, não transcrição oficial"
+  },
+  "skills": [
+    {
+      "code": "EF04MA15",
+      "stage": "EF",
+      "grade": 4,
+      "component": "Matemática",
+      "thematicUnit": "Álgebra",
+      "summary": "Termo desconhecido em igualdades com naturais",
+      "printedPage": 291,
+      "pdfPage": 293,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF04MA20",
+      "stage": "EF",
+      "grade": 4,
+      "component": "Matemática",
+      "thematicUnit": "Grandezas e medidas",
+      "summary": "Medição e estimativa de grandezas, inclusive perímetro",
+      "printedPage": 293,
+      "pdfPage": 295,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF05MA12",
+      "stage": "EF",
+      "grade": 5,
+      "component": "Matemática",
+      "thematicUnit": "Álgebra",
+      "summary": "Problemas de proporcionalidade direta",
+      "printedPage": 295,
+      "pdfPage": 297,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF06MA07",
+      "stage": "EF",
+      "grade": 6,
+      "component": "Matemática",
+      "thematicUnit": "Números",
+      "summary": "Significados, comparação e equivalência de frações",
+      "printedPage": 301,
+      "pdfPage": 303,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF06MA09",
+      "stage": "EF",
+      "grade": 6,
+      "component": "Matemática",
+      "thematicUnit": "Números",
+      "summary": "Problemas de fração de quantidade com resultado natural",
+      "printedPage": 301,
+      "pdfPage": 303,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF06MA10",
+      "stage": "EF",
+      "grade": 6,
+      "component": "Matemática",
+      "thematicUnit": "Números",
+      "summary": "Problemas aditivos e subtrativos com frações positivas",
+      "printedPage": 301,
+      "pdfPage": 303,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF06MA13",
+      "stage": "EF",
+      "grade": 6,
+      "component": "Matemática",
+      "thematicUnit": "Números",
+      "summary": "Problemas percentuais por estratégias sem regra de três",
+      "printedPage": 301,
+      "pdfPage": 303,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF06MA14",
+      "stage": "EF",
+      "grade": 6,
+      "component": "Matemática",
+      "thematicUnit": "Álgebra",
+      "summary": "Conservação da igualdade e determinação de incógnitas",
+      "printedPage": 303,
+      "pdfPage": 305,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF06MA24",
+      "stage": "EF",
+      "grade": 6,
+      "component": "Matemática",
+      "thematicUnit": "Grandezas e medidas",
+      "summary": "Problemas de medidas sem fórmulas",
+      "printedPage": 303,
+      "pdfPage": 305,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF07MA02",
+      "stage": "EF",
+      "grade": 7,
+      "component": "Matemática",
+      "thematicUnit": "Números",
+      "summary": "Problemas percentuais com acréscimos e decréscimos simples",
+      "printedPage": 307,
+      "pdfPage": 309,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF07MA11",
+      "stage": "EF",
+      "grade": 7,
+      "component": "Matemática",
+      "thematicUnit": "Números",
+      "summary": "Multiplicação, divisão e propriedades dos racionais",
+      "printedPage": 307,
+      "pdfPage": 309,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF07MA17",
+      "stage": "EF",
+      "grade": 7,
+      "component": "Matemática",
+      "thematicUnit": "Álgebra",
+      "summary": "Proporcionalidade direta e inversa com expressão algébrica",
+      "printedPage": 307,
+      "pdfPage": 309,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF07MA18",
+      "stage": "EF",
+      "grade": 7,
+      "component": "Matemática",
+      "thematicUnit": "Álgebra",
+      "summary": "Problemas redutíveis a equações lineares",
+      "printedPage": 307,
+      "pdfPage": 309,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF07MA31",
+      "stage": "EF",
+      "grade": 7,
+      "component": "Matemática",
+      "thematicUnit": "Grandezas e medidas",
+      "summary": "Construção de expressões para áreas de polígonos",
+      "printedPage": 309,
+      "pdfPage": 311,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF07MA32",
+      "stage": "EF",
+      "grade": 7,
+      "component": "Matemática",
+      "thematicUnit": "Grandezas e medidas",
+      "summary": "Problemas de área mediante decomposição e equivalência",
+      "printedPage": 309,
+      "pdfPage": 311,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF07MA35",
+      "stage": "EF",
+      "grade": 7,
+      "component": "Matemática",
+      "thematicUnit": "Probabilidade e estatística",
+      "summary": "Significado da média, cálculo e relação com amplitude",
+      "printedPage": 311,
+      "pdfPage": 313,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF08MA04",
+      "stage": "EF",
+      "grade": 8,
+      "component": "Matemática",
+      "thematicUnit": "Números",
+      "summary": "Problemas percentuais, inclusive com tecnologia digital",
+      "printedPage": 313,
+      "pdfPage": 315,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF08MA09",
+      "stage": "EF",
+      "grade": 8,
+      "component": "Matemática",
+      "thematicUnit": "Álgebra",
+      "summary": "Problemas redutíveis a equações quadráticas ax² = b",
+      "printedPage": 313,
+      "pdfPage": 315,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF08MA13",
+      "stage": "EF",
+      "grade": 8,
+      "component": "Matemática",
+      "thematicUnit": "Álgebra",
+      "summary": "Problemas de proporcionalidade direta e inversa",
+      "printedPage": 313,
+      "pdfPage": 315,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF08MA19",
+      "stage": "EF",
+      "grade": 8,
+      "component": "Matemática",
+      "thematicUnit": "Grandezas e medidas",
+      "summary": "Problemas de área de quadriláteros, triângulos e círculos",
+      "printedPage": 315,
+      "pdfPage": 317,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF08MA25",
+      "stage": "EF",
+      "grade": 8,
+      "component": "Matemática",
+      "thematicUnit": "Probabilidade e estatística",
+      "summary": "Tendência central, significado e dispersão pela amplitude",
+      "printedPage": 315,
+      "pdfPage": 317,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF09MA05",
+      "stage": "EF",
+      "grade": 9,
+      "component": "Matemática",
+      "thematicUnit": "Números",
+      "summary": "Percentuais sucessivos e determinação de taxas",
+      "printedPage": 317,
+      "pdfPage": 319,
+      "sourceId": "bncc-mec-2018"
+    },
+    {
+      "code": "EF09MA07",
+      "stage": "EF",
+      "grade": 9,
+      "component": "Matemática",
+      "thematicUnit": "Álgebra",
+      "summary": "Problemas de razão entre grandezas de espécies diferentes",
+      "printedPage": 317,
+      "pdfPage": 319,
+      "sourceId": "bncc-mec-2018"
+    }
+  ]
+}
