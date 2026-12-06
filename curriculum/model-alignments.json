@@ -1,0 +1,1444 @@
+{
+  "schemaVersion": 1,
+  "alignmentVersion": "1.0.0",
+  "catalogVersion": "1.0.0",
+  "catalogPath": "curriculum/bncc-ef.json",
+  "catalogBlob": "3b25a0b99ee90d53fc4520c72ad0d132a0b906a0",
+  "source": {
+    "approvedMatrix": "GP-2.2-A1",
+    "sourceCommit": "8958505cb04f208e94fd70e72852b54ab99677a5",
+    "sourceHtmlBlob": "452224492743ef0b07f16882369a37c1f89d6e9e",
+    "reviewStatus": "teacher-approved-matrix",
+    "scope": "Associações pedagógicas propostas e aprovadas para os modelos existentes; não equivalem a certificação de domínio integral da BNCC."
+  },
+  "policy": {
+    "gradeMeaning": "Ano recomendado de utilização é independente do ano oficial da habilidade; pode incluir revisão e aprofundamento.",
+    "difficultyMeaning": "Nível interno do motor, não escolaridade.",
+    "alignmentDefinitions": {
+      "direct": "Avalia componente central da habilidade, sem garantir domínio integral.",
+      "partial": "Mobiliza apenas parte da habilidade.",
+      "prerequisite": "Mobiliza conhecimentos prévios.",
+      "none": "Sem associação fundamentada; não cadastrar código sem evidência."
+    },
+    "complementaryMeaning": "Associação complementar não deve ser apresentada como cobertura principal.",
+    "variantResolution": "Nos motores 2, 21 e 211, plan.subtype fixa os três modelos de operação variável; 0 e 1 conforme os registros. No motor 1, identificar modelo e operação de cada questão real, nunca presumir o subtipo pelo plano.",
+    "visualSupportMeaning": "visualEngines registra motores com figura adicional, não comprova aprendizagem.",
+    "notes": [
+      "As associações D/P/R preservam a matriz aprovada; os graus são julgamentos pedagógicos, não classificações do MEC.",
+      "ar1a e ar1b: as variantes de área mantêm EF06MA24 parcial da linha geral e EF07MA31 parcial complementar, conforme detalhamento A1.",
+      "eq1a foi separado em adição e subtração com associações idênticas, para representar a distinção já existente no motor.",
+      "EF08MA25 em m2 é complementar; não explicita média ponderada.",
+      "Não usar a ausência de ano recomendado como prova de ausência de relação curricular."
+    ]
+  },
+  "models": [
+    {
+      "modelId": "pc1a",
+      "topicId": "perc",
+      "difficulty": 1,
+      "recommendedGrades": [
+        6
+      ],
+      "thematicUnit": "Números",
+      "label": "Porcentagem de um número",
+      "prerequisites": [
+        "Divisão por 100",
+        "Proporcionalidade"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Porcentagem de um número",
+          "associations": [
+            {
+              "skillId": "EF06MA13",
+              "alignment": "partial",
+              "evidence": "Calcula p% de uma quantidade.",
+              "limitations": [
+                "Não apresenta situação-problema nem exige estratégia sem regra de três."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "pc1b",
+      "topicId": "perc",
+      "difficulty": 1,
+      "recommendedGrades": [
+        6,
+        7
+      ],
+      "thematicUnit": "Números",
+      "label": "Valor monetário de desconto",
+      "prerequisites": [
+        "Porcentagem",
+        "Sistema monetário"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Valor monetário de desconto",
+          "associations": [
+            {
+              "skillId": "EF06MA13",
+              "alignment": "direct",
+              "evidence": "Determina desconto em situação de compra.",
+              "limitations": [
+                "Estratégia de resolução não é exigida."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA02",
+              "alignment": "direct",
+              "evidence": "Resolve problema de decréscimo percentual simples.",
+              "limitations": [
+                "Não solicita elaboração de problema nem preço final."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "pc2a",
+      "topicId": "perc",
+      "difficulty": 2,
+      "recommendedGrades": [
+        7
+      ],
+      "thematicUnit": "Números",
+      "label": "Preço final após desconto",
+      "prerequisites": [
+        "Porcentagem",
+        "Subtração"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Preço final após desconto",
+          "associations": [
+            {
+              "skillId": "EF07MA02",
+              "alignment": "direct",
+              "evidence": "Determina preço após decréscimo percentual.",
+              "limitations": [
+                "Não solicita elaboração de problema."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "pc2b",
+      "topicId": "perc",
+      "difficulty": 2,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Números",
+      "label": "Taxa percentual de aumento",
+      "prerequisites": [
+        "Razão",
+        "Valor inicial",
+        "Variação"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Taxa percentual de aumento",
+          "associations": [
+            {
+              "skillId": "EF07MA02",
+              "alignment": "direct",
+              "evidence": "Identifica aumento percentual simples a partir de dois preços.",
+              "limitations": [
+                "Não exige elaboração de problema."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF08MA04",
+              "alignment": "direct",
+              "evidence": "Determina taxa percentual de aumento.",
+              "limitations": [
+                "Não exige uso de tecnologia digital."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "pc3a",
+      "topicId": "perc",
+      "difficulty": 3,
+      "recommendedGrades": [
+        9
+      ],
+      "thematicUnit": "Números",
+      "label": "Aumento e desconto sucessivos",
+      "prerequisites": [
+        "Fatores multiplicativos",
+        "Porcentagem"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Aumento e desconto sucessivos",
+          "associations": [
+            {
+              "skillId": "EF09MA05",
+              "alignment": "direct",
+              "evidence": "Aplica percentuais sucessivos sobre bases diferentes.",
+              "limitations": [
+                "Não exige elaboração de problema, tecnologia digital nem explicação da não reversibilidade."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "pc3b",
+      "topicId": "perc",
+      "difficulty": 3,
+      "recommendedGrades": [
+        9
+      ],
+      "thematicUnit": "Números",
+      "label": "Desconto percentual acumulado",
+      "prerequisites": [
+        "Fatores multiplicativos",
+        "Porcentagens sucessivas"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Desconto percentual acumulado",
+          "associations": [
+            {
+              "skillId": "EF09MA05",
+              "alignment": "direct",
+              "evidence": "Determina taxa equivalente de descontos sucessivos.",
+              "limitations": [
+                "Não exige elaboração de problema ou tecnologia digital."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "rt1",
+      "topicId": "regra",
+      "difficulty": 1,
+      "recommendedGrades": [
+        6,
+        7
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Quantidade e preço",
+      "prerequisites": [
+        "Razão",
+        "Multiplicação"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Quantidade e preço",
+          "associations": [
+            {
+              "skillId": "EF05MA12",
+              "alignment": "direct",
+              "evidence": "Relaciona quantidades e preços em proporção direta.",
+              "limitations": [
+                "Não solicita elaboração de problema."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA17",
+              "alignment": "partial",
+              "evidence": "Resolve problema de proporcionalidade direta.",
+              "limitations": [
+                "Não exige expressão algébrica da relação."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF08MA13",
+              "alignment": "direct",
+              "evidence": "Resolve problema entre grandezas diretamente proporcionais.",
+              "limitations": [
+                "Não exige elaboração de problema nem estratégias variadas."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "rt2a",
+      "topicId": "regra",
+      "difficulty": 2,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Consumo de combustível",
+      "prerequisites": [
+        "Taxa unitária",
+        "Divisão"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Consumo de combustível",
+          "associations": [
+            {
+              "skillId": "EF07MA17",
+              "alignment": "partial",
+              "evidence": "Relaciona distância e combustível sob consumo constante.",
+              "limitations": [
+                "Não exige expressão algébrica."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF08MA13",
+              "alignment": "direct",
+              "evidence": "Resolve problema de proporcionalidade direta.",
+              "limitations": [
+                "Não exige elaboração de problema nem estratégias variadas."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "rt2b",
+      "topicId": "regra",
+      "difficulty": 2,
+      "recommendedGrades": [
+        6,
+        7,
+        8
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Redimensionamento de receita",
+      "prerequisites": [
+        "Razão",
+        "Fator de escala"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Redimensionamento de receita",
+          "associations": [
+            {
+              "skillId": "EF05MA12",
+              "alignment": "direct",
+              "evidence": "Amplia quantidades de ingredientes proporcionalmente.",
+              "limitations": [
+                "Não solicita elaboração de problema."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA17",
+              "alignment": "partial",
+              "evidence": "Resolve proporcionalidade direta em receita.",
+              "limitations": [
+                "Não exige expressão algébrica."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF08MA13",
+              "alignment": "direct",
+              "evidence": "Resolve problema entre grandezas diretamente proporcionais.",
+              "limitations": [
+                "Não exige elaboração de problema nem estratégias variadas."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "rt3a",
+      "topicId": "regra",
+      "difficulty": 3,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Operários e duração da obra",
+      "prerequisites": [
+        "Proporcionalidade inversa",
+        "Multiplicação e divisão"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Operários e duração da obra",
+          "associations": [
+            {
+              "skillId": "EF07MA17",
+              "alignment": "partial",
+              "evidence": "Relaciona trabalhadores e tempo inversamente.",
+              "limitations": [
+                "Não exige expressão algébrica."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF08MA13",
+              "alignment": "direct",
+              "evidence": "Resolve situação de proporcionalidade inversa sob produtividade constante.",
+              "limitations": [
+                "Não exige elaboração de problema nem estratégias variadas."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "rt3b",
+      "topicId": "regra",
+      "difficulty": 3,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Velocidade e tempo de percurso",
+      "prerequisites": [
+        "Velocidade média",
+        "Distância",
+        "Tempo"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Velocidade e tempo de percurso",
+          "associations": [
+            {
+              "skillId": "EF07MA17",
+              "alignment": "partial",
+              "evidence": "Relaciona velocidade e tempo em percurso fixo.",
+              "limitations": [
+                "Não exige expressão algébrica."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF08MA13",
+              "alignment": "direct",
+              "evidence": "Resolve problema de proporcionalidade inversa.",
+              "limitations": [
+                "Não exige elaboração de problema nem estratégias variadas."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF09MA07",
+              "alignment": "direct",
+              "evidence": "Mobiliza razão velocidade entre distância e tempo.",
+              "limitations": [
+                "Não exige determinar explicitamente uma nova razão nem elaborar problema."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "eq1a",
+      "topicId": "eq",
+      "difficulty": 1,
+      "recommendedGrades": [
+        6,
+        7
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Equações aditivas e subtrativas",
+      "prerequisites": [
+        "Igualdade",
+        "Operações inversas"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "addition",
+          "planSubtype": 0,
+          "label": "Equação x + b = c",
+          "associations": [
+            {
+              "skillId": "EF04MA15",
+              "alignment": "direct",
+              "evidence": "Determina termo desconhecido em igualdade aditiva ou subtrativa de naturais.",
+              "limitations": [
+                "Não exige justificar a igualdade."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF06MA14",
+              "alignment": "partial",
+              "evidence": "Utiliza operações inversas para determinar incógnita.",
+              "limitations": [
+                "Não exige reconhecer ou demonstrar conservação da igualdade."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA18",
+              "alignment": "partial",
+              "evidence": "Resolve equação linear fornecida.",
+              "limitations": [
+                "Não exige modelar situação-problema."
+              ],
+              "role": "primary"
+            }
+          ]
+        },
+        {
+          "key": "subtraction",
+          "planSubtype": 1,
+          "label": "Equação x − b = c",
+          "associations": [
+            {
+              "skillId": "EF04MA15",
+              "alignment": "direct",
+              "evidence": "Determina termo desconhecido em igualdade aditiva ou subtrativa de naturais.",
+              "limitations": [
+                "Não exige justificar a igualdade."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF06MA14",
+              "alignment": "partial",
+              "evidence": "Utiliza operações inversas para determinar incógnita.",
+              "limitations": [
+                "Não exige reconhecer ou demonstrar conservação da igualdade."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA18",
+              "alignment": "partial",
+              "evidence": "Resolve equação linear fornecida.",
+              "limitations": [
+                "Não exige modelar situação-problema."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "eq1b",
+      "topicId": "eq",
+      "difficulty": 1,
+      "recommendedGrades": [
+        6,
+        7
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Equação multiplicativa",
+      "prerequisites": [
+        "Multiplicação",
+        "Divisão"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Equação multiplicativa",
+          "associations": [
+            {
+              "skillId": "EF04MA15",
+              "alignment": "direct",
+              "evidence": "Determina fator desconhecido em igualdade com naturais.",
+              "limitations": [
+                "Não exige justificar a igualdade."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF06MA14",
+              "alignment": "partial",
+              "evidence": "Determina incógnita por operação inversa.",
+              "limitations": [
+                "Não exige explicitar conservação da igualdade."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA18",
+              "alignment": "partial",
+              "evidence": "Resolve equação linear fornecida.",
+              "limitations": [
+                "Não exige modelar situação-problema."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "eq2a",
+      "topicId": "eq",
+      "difficulty": 2,
+      "recommendedGrades": [
+        7
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Equação ax + b = c",
+      "prerequisites": [
+        "Inteiros",
+        "Propriedades da igualdade"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Equação ax + b = c",
+          "associations": [
+            {
+              "skillId": "EF07MA18",
+              "alignment": "partial",
+              "evidence": "Resolve equação linear em duas etapas.",
+              "limitations": [
+                "Equação é fornecida; não exige modelagem."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "eq2b",
+      "topicId": "eq",
+      "difficulty": 2,
+      "recommendedGrades": [
+        7
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Número descrito verbalmente",
+      "prerequisites": [
+        "Linguagem algébrica",
+        "Operações inversas"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Número descrito verbalmente",
+          "associations": [
+            {
+              "skillId": "EF07MA18",
+              "alignment": "direct",
+              "evidence": "Resolve problema verbal redutível a uma equação linear.",
+              "limitations": [
+                "Pode ser resolvido aritmeticamente; não exige formalização nem elaboração."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "eq3a",
+      "topicId": "eq",
+      "difficulty": 3,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Incógnita nos dois membros",
+      "prerequisites": [
+        "Inteiros",
+        "Redução de termos semelhantes"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Incógnita nos dois membros",
+          "associations": [
+            {
+              "skillId": "EF07MA18",
+              "alignment": "partial",
+              "evidence": "Resolve equação linear com incógnita nos dois membros.",
+              "limitations": [
+                "Não exige interpretação contextual."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "eq3b",
+      "topicId": "eq",
+      "difficulty": 3,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Álgebra",
+      "label": "Equação com parênteses",
+      "prerequisites": [
+        "Distributividade",
+        "Propriedades da igualdade"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Equação com parênteses",
+          "associations": [
+            {
+              "skillId": "EF07MA18",
+              "alignment": "partial",
+              "evidence": "Resolve equação linear com parênteses.",
+              "limitations": [
+                "Não exige modelagem ou justificativa das transformações."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "ar1a",
+      "topicId": "area",
+      "difficulty": 1,
+      "recommendedGrades": [
+        6,
+        7
+      ],
+      "thematicUnit": "Grandezas e medidas",
+      "label": "Retângulo",
+      "prerequisites": [
+        "Comprimento",
+        "Área",
+        "Multiplicação"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        21,
+        211
+      ],
+      "variants": [
+        {
+          "key": "perimeter",
+          "planSubtype": 0,
+          "label": "Perímetro do retângulo",
+          "associations": [
+            {
+              "skillId": "EF06MA24",
+              "alignment": "partial",
+              "evidence": "Calcula medida do contorno.",
+              "limitations": [
+                "Não exige estratégia sem fórmulas."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF04MA20",
+              "alignment": "partial",
+              "evidence": "Calcula perímetro a partir de medidas dadas.",
+              "limitations": [
+                "Não exige medir, estimar ou usar instrumentos."
+              ],
+              "role": "primary"
+            }
+          ]
+        },
+        {
+          "key": "area",
+          "planSubtype": 1,
+          "label": "Área do retângulo",
+          "associations": [
+            {
+              "skillId": "EF08MA19",
+              "alignment": "direct",
+              "evidence": "Calcula área de quadrilátero com medidas dadas.",
+              "limitations": [
+                "Não exige elaboração de problema nem aplicação em contexto mais amplo."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF06MA24",
+              "alignment": "partial",
+              "evidence": "Calcula medida de superfície.",
+              "limitations": [
+                "Não exige estratégia sem fórmulas."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA31",
+              "alignment": "partial",
+              "evidence": "Aplica expressão de área.",
+              "limitations": [
+                "Não exige construir a expressão."
+              ],
+              "role": "complementary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "ar1b",
+      "topicId": "area",
+      "difficulty": 1,
+      "recommendedGrades": [
+        6,
+        7
+      ],
+      "thematicUnit": "Grandezas e medidas",
+      "label": "Quadrado",
+      "prerequisites": [
+        "Comprimento",
+        "Área",
+        "Multiplicação"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        21,
+        211
+      ],
+      "variants": [
+        {
+          "key": "perimeter",
+          "planSubtype": 0,
+          "label": "Perímetro do quadrado",
+          "associations": [
+            {
+              "skillId": "EF06MA24",
+              "alignment": "partial",
+              "evidence": "Calcula medida do contorno.",
+              "limitations": [
+                "Não exige estratégia sem fórmulas."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF04MA20",
+              "alignment": "partial",
+              "evidence": "Calcula perímetro a partir de medidas dadas.",
+              "limitations": [
+                "Não exige medir, estimar ou usar instrumentos."
+              ],
+              "role": "primary"
+            }
+          ]
+        },
+        {
+          "key": "area",
+          "planSubtype": 1,
+          "label": "Área do quadrado",
+          "associations": [
+            {
+              "skillId": "EF08MA19",
+              "alignment": "direct",
+              "evidence": "Calcula área de quadrilátero com medidas dadas.",
+              "limitations": [
+                "Não exige elaboração de problema nem aplicação em contexto mais amplo."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF06MA24",
+              "alignment": "partial",
+              "evidence": "Calcula medida de superfície.",
+              "limitations": [
+                "Não exige estratégia sem fórmulas."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA31",
+              "alignment": "partial",
+              "evidence": "Aplica expressão de área.",
+              "limitations": [
+                "Não exige construir a expressão."
+              ],
+              "role": "complementary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "ar2a",
+      "topicId": "area",
+      "difficulty": 2,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Grandezas e medidas",
+      "label": "Área de triângulo",
+      "prerequisites": [
+        "Área de retângulo",
+        "Divisão por dois"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        21,
+        211
+      ],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Área de triângulo",
+          "associations": [
+            {
+              "skillId": "EF07MA31",
+              "alignment": "partial",
+              "evidence": "Aplica expressão de área de triângulo.",
+              "limitations": [
+                "Não exige construir a expressão."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF08MA19",
+              "alignment": "direct",
+              "evidence": "Calcula área de triângulo com base e altura dadas.",
+              "limitations": [
+                "Não exige elaboração de problema."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "ar2b",
+      "topicId": "area",
+      "difficulty": 2,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Grandezas e medidas",
+      "label": "Perímetro do quadrado a partir da área",
+      "prerequisites": [
+        "Quadrados perfeitos",
+        "Radiciação",
+        "Perímetro"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [
+        21,
+        211
+      ],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Perímetro do quadrado a partir da área",
+          "associations": [
+            {
+              "skillId": "EF08MA09",
+              "alignment": "direct",
+              "evidence": "Resolve relação quadrática de área para recuperar o lado positivo.",
+              "limitations": [
+                "Não exige escrever a equação nem elaborar problema."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF04MA20",
+              "alignment": "prerequisite",
+              "evidence": "Utiliza perímetro após recuperar medida do lado.",
+              "limitations": [
+                "Não exige medir, estimar ou usar instrumentos."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "ar3a",
+      "topicId": "area",
+      "difficulty": 3,
+      "recommendedGrades": [
+        8
+      ],
+      "thematicUnit": "Grandezas e medidas",
+      "label": "Área de círculo",
+      "prerequisites": [
+        "Raio",
+        "Potenciação",
+        "Número pi"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        21,
+        211
+      ],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Área de círculo",
+          "associations": [
+            {
+              "skillId": "EF08MA19",
+              "alignment": "direct",
+              "evidence": "Calcula área de círculo por raio dado.",
+              "limitations": [
+                "A aproximação de pi é fornecida; não exige elaboração de problema."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "ar3b",
+      "topicId": "area",
+      "difficulty": 3,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Grandezas e medidas",
+      "label": "Área de trapézio",
+      "prerequisites": [
+        "Área de triângulo",
+        "Quadriláteros"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        21,
+        211
+      ],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Área de trapézio",
+          "associations": [
+            {
+              "skillId": "EF07MA31",
+              "alignment": "partial",
+              "evidence": "Aplica expressão de área de polígono.",
+              "limitations": [
+                "Não exige construir a expressão."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA32",
+              "alignment": "partial",
+              "evidence": "Calcula área de quadrilátero.",
+              "limitations": [
+                "Não exige decomposição ou equivalência de áreas."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF08MA19",
+              "alignment": "direct",
+              "evidence": "Calcula área de trapézio com bases e altura dadas.",
+              "limitations": [
+                "Não exige elaboração de problema."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "m1",
+      "topicId": "media",
+      "difficulty": 1,
+      "recommendedGrades": [
+        7
+      ],
+      "thematicUnit": "Probabilidade e estatística",
+      "label": "Média aritmética simples",
+      "prerequisites": [
+        "Adição",
+        "Divisão"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Média aritmética simples",
+          "associations": [
+            {
+              "skillId": "EF07MA35",
+              "alignment": "partial",
+              "evidence": "Calcula média aritmética de quatro notas.",
+              "limitations": [
+                "Não exige interpretar representatividade ou relacionar média e amplitude."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "m2",
+      "topicId": "media",
+      "difficulty": 2,
+      "recommendedGrades": [
+        8,
+        9
+      ],
+      "thematicUnit": "Probabilidade e estatística",
+      "label": "Média ponderada",
+      "prerequisites": [
+        "Média simples",
+        "Ponderação"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Média ponderada",
+          "associations": [
+            {
+              "skillId": "EF08MA25",
+              "alignment": "partial",
+              "evidence": "Aprofunda cálculo de tendência central mediante ponderação.",
+              "limitations": [
+                "A habilidade não explicita média ponderada; não exige interpretação ou dispersão."
+              ],
+              "role": "complementary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "m3",
+      "topicId": "media",
+      "difficulty": 3,
+      "recommendedGrades": [
+        7,
+        8
+      ],
+      "thematicUnit": "Probabilidade e estatística",
+      "label": "Valor desconhecido na média",
+      "prerequisites": [
+        "Média aritmética",
+        "Operações inversas"
+      ],
+      "cognitiveDemand": "problem-solving",
+      "visualEngines": [],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Valor desconhecido na média",
+          "associations": [
+            {
+              "skillId": "EF07MA35",
+              "alignment": "partial",
+              "evidence": "Recupera valor ausente a partir da média e dos demais valores.",
+              "limitations": [
+                "Não exige interpretar representatividade ou amplitude."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF07MA18",
+              "alignment": "partial",
+              "evidence": "Mobiliza relação linear entre soma e média.",
+              "limitations": [
+                "Não exige formular equação."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "fr1a",
+      "topicId": "frac",
+      "difficulty": 1,
+      "recommendedGrades": [
+        6
+      ],
+      "thematicUnit": "Números",
+      "label": "Adição de frações com denominadores iguais",
+      "prerequisites": [
+        "Unidade fracionária",
+        "Simplificação"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        211
+      ],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Adição de frações com denominadores iguais",
+          "associations": [
+            {
+              "skillId": "EF06MA10",
+              "alignment": "partial",
+              "evidence": "Soma frações positivas de mesma unidade fracionária.",
+              "limitations": [
+                "Não exige resolver situação-problema ou elaborá-la."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "fr1b",
+      "topicId": "frac",
+      "difficulty": 1,
+      "recommendedGrades": [
+        6
+      ],
+      "thematicUnit": "Números",
+      "label": "Subtração de frações com denominadores iguais",
+      "prerequisites": [
+        "Unidade fracionária",
+        "Simplificação"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        211
+      ],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Subtração de frações com denominadores iguais",
+          "associations": [
+            {
+              "skillId": "EF06MA10",
+              "alignment": "partial",
+              "evidence": "Subtrai frações positivas de mesma unidade fracionária.",
+              "limitations": [
+                "Não exige resolver situação-problema ou elaborá-la."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "fr2",
+      "topicId": "frac",
+      "difficulty": 2,
+      "recommendedGrades": [
+        6,
+        7
+      ],
+      "thematicUnit": "Números",
+      "label": "Adição de frações com denominadores diferentes",
+      "prerequisites": [
+        "Múltiplos",
+        "Equivalência de frações"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        211
+      ],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Adição de frações com denominadores diferentes",
+          "associations": [
+            {
+              "skillId": "EF06MA10",
+              "alignment": "partial",
+              "evidence": "Soma frações positivas de denominadores diferentes.",
+              "limitations": [
+                "Não exige resolver situação-problema ou elaborá-la."
+              ],
+              "role": "primary"
+            },
+            {
+              "skillId": "EF06MA07",
+              "alignment": "partial",
+              "evidence": "Mobiliza equivalência para operar e simplificar frações.",
+              "limitations": [
+                "Não exige explicar equivalência nem comparar frações."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "fr3a",
+      "topicId": "frac",
+      "difficulty": 3,
+      "recommendedGrades": [
+        7
+      ],
+      "thematicUnit": "Números",
+      "label": "Divisão de frações",
+      "prerequisites": [
+        "Multiplicação de frações",
+        "Inverso multiplicativo"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        211
+      ],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Divisão de frações",
+          "associations": [
+            {
+              "skillId": "EF07MA11",
+              "alignment": "direct",
+              "evidence": "Aplica divisão entre números racionais positivos.",
+              "limitations": [
+                "Não exige relacionar operações nem explicar propriedades operatórias."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "fr3b",
+      "topicId": "frac",
+      "difficulty": 3,
+      "recommendedGrades": [
+        6
+      ],
+      "thematicUnit": "Números",
+      "label": "Fração de quantidade",
+      "prerequisites": [
+        "Divisão",
+        "Multiplicação"
+      ],
+      "cognitiveDemand": "application",
+      "visualEngines": [
+        211
+      ],
+      "variants": [
+        {
+          "key": "default",
+          "planSubtype": null,
+          "label": "Fração de quantidade",
+          "associations": [
+            {
+              "skillId": "EF06MA09",
+              "alignment": "partial",
+              "evidence": "Calcula fração de quantidade com resultado natural.",
+              "limitations": [
+                "Não apresenta situação-problema nem exige elaboração."
+              ],
+              "role": "primary"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
