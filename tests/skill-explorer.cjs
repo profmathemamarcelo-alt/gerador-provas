@@ -1,0 +1,62 @@
+'use strict';
+// GP-2.2-B2-R1 — search, multiselection, deduplication and isolation of open proofs.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8').replace(/\r\n/g,'\n');
+const html=read('index.html'),catalog=JSON.parse(read('curriculum/bncc-ef.json')),matrix=JSON.parse(read('curriculum/model-alignments.json'));
+const {createCurriculum}=require('../curriculum/curriculum-core.js'),{createSelection}=require('../curriculum/skill-explorer.js');
+const api=createCurriculum(catalog,matrix),selection=createSelection(api),skills=api.listSkills();
+const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]),bundle=scripts.find(s=>s.includes('GP-2.2-B2-R1 — exploração'));
+assert.ok(bundle.includes(read('curriculum/skill-explorer.js')));
+const serial=JSON.stringify;
+assert.equal(selection.search().length,23);
+assert.equal(selection.search('ef08ma19')[0].code,'EF08MA19');
+assert.equal(selection.search('area').some(s=>s.code==='EF08MA19'),true);
+assert.equal(selection.search('ÁREA').length,selection.search('area').length);
+assert.equal(selection.search('zzz').length,0);
+assert.equal(selection.search('probabilidade estatistica').length,2);
+for(const grade of [4,5,6,7,8,9])assert.equal(selection.search('',grade).length,catalog.skills.filter(s=>s.grade===grade).length);
+assert.throws(()=>selection.search('',3));assert.throws(()=>selection.toggle('INVALID',true));assert.throws(()=>selection.toggle('EF08MA19',1));
+let pairs=0;
+for(const a of skills)for(const b of skills){
+ selection.clear();selection.toggle(a.code,true);
+ const got=selection.toggle(b.code,true),ids=new Set([a.code,b.code]);
+ const expected=matrix.models.flatMap(m=>m.variants.filter(v=>v.associations.some(x=>ids.has(x.skillId))).map(v=>m.modelId+'.'+v.key));
+ assert.equal(serial(got.variants.map(v=>v.variantId)),serial(expected));
+ assert.equal(got.skills.length,ids.size);
+ assert.ok(got.variants.every(v=>v.associations.every(x=>ids.has(x.skillId))));
+ assert.equal(new Set(got.variants.map(v=>v.variantId)).size,got.variants.length);pairs++;
+}
+selection.clear();for(const s of skills)selection.toggle(s.code,true);
+const all=selection.snapshot();
+assert.equal(all.skills.length,23);assert.equal(all.modelCount,31);assert.equal(all.variants.length,34);
+assert.equal(serial(all.counts),serial({direct:26,partial:35,prerequisite:1,complementary:3}));
+assert.ok(Object.isFrozen(all)&&Object.isFrozen(all.variants)&&Object.isFrozen(all.variants[0].associations));
+selection.clear();assert.equal(selection.toggle('EF08MA19',true).variants.length,5);
+assert.equal(selection.toggle('EF08MA19',false).variants.length,0);
+const shared=vm.createContext({window:{}});
+for(const s of scripts.slice(1,-1))vm.runInContext(s,shared);
+const base=shared.window;
+function harness(code){
+ const els=new Map(),get=s=>{if(!els.has(s))els.set(s,{value:'',checked:false,hidden:true,disabled:false,innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},addEventListener(k,f){this[k]=f;},querySelector(){return null;},focus(){}});return els.get(s);};
+ const w=Object.assign({},base,{addEventListener(){}}),loc={hash:'#'+code,href:'http://localhost/#'+code};
+ const ctx=vm.createContext({window:w,document:{querySelector:get,querySelectorAll:()=>[],body:{dataset:{}}},location:loc,history:{replaceState(a,b,h){loc.hash=h;}},navigator:{userAgent:''},setTimeout:()=>0,clearTimeout(){}});
+ vm.runInContext(bundle,ctx);vm.runInContext(scripts.at(-1),ctx);
+ assert.equal(get('#codigo').textContent,code.toUpperCase());
+ const before=serial([get('#folhas').innerHTML,get('#codigo').textContent,loc.hash]);
+ const toggle=(value,checked)=>get('#skillList').change({target:{type:'checkbox',value,checked}});
+ assert.equal(get('#skillQuery').disabled,false);
+ toggle('EF08MA19',true);assert.equal(get('#skillSummary').textContent,'1 habilidades selecionadas · 5 modelos · 5 variantes.');
+ get('#skillGrade').value='7';get('#skillGrade').change();
+ assert.ok(!get('#skillList').innerHTML.includes('value="EF08MA19"'));assert.ok(get('#skillChosen').innerHTML.includes('EF08MA19'));
+ toggle('EF07MA18',true);assert.ok(get('#skillSummary').textContent.startsWith('2 habilidades'));
+ get('#skillQuery').value='zzzz';get('#skillQuery').input();assert.ok(get('#skillList').innerHTML.includes('Nenhuma habilidade'));
+ assert.ok(get('#skillChosen').innerHTML.includes('EF08MA19'));
+ get('#skillChosen').click({target:{closest:()=>({dataset:{skill:'EF08MA19'}})}});assert.ok(get('#skillSummary').textContent.startsWith('1 habilidades'));
+ get('#skillClear').click();assert.ok(get('#skillSummary').textContent.startsWith('0 habilidades'));assert.equal(get('#skillClear').disabled,true);
+ assert.equal(serial([get('#folhas').innerHTML,get('#codigo').textContent,loc.hash]),before);
+ assert.equal(get('#pdfProvas').disabled,false);
+}
+const codes=['prova-8-6-41-20zrah','prova-v2-8-6-41-20zrah','prova-v21-8-6-42-20zrah','prova-v21f-w-6-42-20zrah','prova-v22-ts-u-43-20zrah-o9'];
+for(const code of codes)harness(code);
+assert.equal(pairs,529);
+console.log(JSON.stringify({skills:23,pairCases:pairs,variants:34,legacyAndV22Codes:codes.length,selectionIsolation:true,status:'PASS'},null,2));
