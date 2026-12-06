@@ -221,6 +221,15 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
   .folha::before { left: 3mm; opacity: .5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .tag, .eq, .gabarito th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* GP-2.2-B1-R1: consulta curricular independente da prova. */
+.curriculum-explorer { min-width: 0; }
+.curriculum-explorer .campos select { width:100%; min-width:0; min-height:44px; padding:8px; border:1.5px solid var(--line); border-radius:8px; font:inherit; font-size:max(16px,1rem); background:var(--surface); color:var(--ink); }
+.curriculum-explorer .curr-list { max-height:320px; overflow:auto; margin:8px 0 0; padding:0 5px 0 18px; overflow-wrap:anywhere; }
+.curriculum-explorer .curr-list li { padding:6px 0; border-bottom:1px solid var(--line); }
+.curriculum-explorer .curr-list small { display:block; color:var(--muted); }
+.curriculum-explorer .curr-status { margin:10px 0 0; font-weight:700; }
+.curriculum-explorer .curr-help { margin:6px 0; }
 </style>
 </head>
 <body data-print="">
@@ -234,6 +243,34 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
 
   <div class="layout">
     <section class="painel no-print" aria-label="Configuração da prova">
+
+      <details id="curriculumExplorer" class="curriculum-explorer">
+        <summary>Consultar escolaridade e BNCC</summary>
+        <p class="pequeno curr-help">Consulta do banco de modelos. Nesta etapa, os filtros não alteram a prova, o sorteio nem o código.</p>
+        <div class="campos">
+          <label for="currGrade">Ano escolar
+            <select id="currGrade" aria-describedby="currStatus" disabled>
+              <option value="all">Todos os anos</option>
+              <option value="4">4º ano — habilidade antecedente</option>
+              <option value="5">5º ano — habilidade antecedente</option>
+              <option value="6">6º ano</option>
+              <option value="7">7º ano</option>
+              <option value="8">8º ano</option>
+              <option value="9">9º ano</option>
+            </select>
+          </label>
+          <label for="currCriterion">Critério de consulta
+            <select id="currCriterion" aria-describedby="currHelp" disabled>
+              <option value="recommended">Ano recomendado de aplicação</option>
+              <option value="official">Ano oficial da habilidade BNCC</option>
+            </select>
+          </label>
+        </div>
+        <p class="pequeno curr-help" id="currHelp">Ano recomendado não é o mesmo que ano oficial da habilidade.</p>
+        <p id="currStatus" class="curr-status" role="status" aria-live="polite" aria-atomic="true">Consulta curricular indisponível.</p>
+        <ul class="curr-list pequeno" id="currResults" aria-label="Variantes curriculares encontradas" tabindex="0"></ul>
+        <p class="pequeno curr-help">D: direta; P: parcial; R: pré-requisito. Associação curricular não comprova domínio integral da habilidade.</p>
+      </details>
       <fieldset>
         <legend>Temas</legend>
         <div class="chips" id="chips"></div>
@@ -1589,6 +1626,227 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var n,r,i,a,
   }
   root.GeradorGeometry=Object.freeze({scene,svg});
 })(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* GP-2.2-A2-R3 — API curricular independente, sem DOM, rede ou RNG. */
+(function (root) {
+  'use strict';
+  const ENGINES = [1, 2, 21, 211];
+  const ALIGNMENTS = ['direct', 'partial', 'prerequisite'];
+  const ROLES = ['primary', 'complementary'];
+  const SPLITS = { eq1a: ['addition', 'subtraction'],
+    ar1a: ['perimeter', 'area'], ar1b: ['perimeter', 'area'] };
+  const fail = message => { throw new Error('Curriculum: ' + message); };
+  const check = (condition, message) => { if (!condition) fail(message); };
+  const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const nonempty = x => typeof x === 'string' && x.trim().length > 0;
+  const grade = x => Number.isInteger(x) && x >= 1 && x <= 9;
+  const clone = x => JSON.parse(JSON.stringify(x));
+  function freeze(x) {
+    if (x && typeof x === 'object' && !Object.isFrozen(x)) {
+      Object.values(x).forEach(freeze);
+      Object.freeze(x);
+    }
+    return x;
+  }
+  function options(value, allowed) {
+    check(object(value), 'opções devem ser um objeto');
+    for (const key of Object.keys(value)) {
+      check(Object.hasOwn(allowed, key), 'filtro desconhecido: ' + key);
+      check(allowed[key](value[key]), 'filtro inválido: ' + key);
+    }
+    return value;
+  }
+  function createCurriculum(catalogInput, matrixInput) {
+    const catalog = freeze(clone(catalogInput));
+    const matrix = freeze(clone(matrixInput));
+    check(object(catalog) && object(matrix), 'dados inválidos');
+    check(catalog.schemaVersion === 1 && matrix.schemaVersion === 1, 'schema não suportado');
+    check(nonempty(catalog.catalogVersion) && matrix.catalogVersion === catalog.catalogVersion, 'versão do catálogo incompatível');
+    check(nonempty(matrix.alignmentVersion) && object(catalog.source), 'metadados ausentes');
+    check(Array.isArray(catalog.skills) && Array.isArray(matrix.models), 'listas ausentes');
+    const skills = new Map(), models = new Map(), variants = new Map();
+    for (const s of catalog.skills) {
+      check(object(s) && /^EF\d{2}MA\d{2}$/.test(s.code) && grade(s.grade) &&
+        s.grade === Number(s.code.slice(2, 4)) && s.stage === 'EF' &&
+        nonempty(s.thematicUnit) && nonempty(s.summary) &&
+        s.sourceId === catalog.source.id && Number.isInteger(s.printedPage) &&
+        Number.isInteger(s.pdfPage), 'habilidade inválida');
+      check(!skills.has(s.code), 'habilidade duplicada: ' + s.code);
+      skills.set(s.code, s);
+    }
+    for (const m of matrix.models) {
+      check(object(m) && nonempty(m.modelId) && nonempty(m.topicId) &&
+        [1, 2, 3].includes(m.difficulty) && nonempty(m.thematicUnit) &&
+        Array.isArray(m.recommendedGrades) && m.recommendedGrades.length > 0 &&
+        m.recommendedGrades.every(grade) &&
+        Array.isArray(m.visualEngines) && m.visualEngines.every(e => ENGINES.includes(e)) &&
+        Array.isArray(m.variants), 'modelo inválido');
+      check(!models.has(m.modelId), 'modelo duplicado: ' + m.modelId);
+      const split = Object.hasOwn(SPLITS, m.modelId) ? SPLITS[m.modelId] : null;
+      check(m.variants.length === (split ? 2 : 1), 'quantidade de subtipos inválida: ' + m.modelId);
+      models.set(m.modelId, m);
+      for (let i = 0; i < m.variants.length; i++) {
+        const v = m.variants[i];
+        check(object(v) && v.key === (split ? split[i] : 'default') &&
+          v.planSubtype === (split ? i : null) && nonempty(v.label) &&
+          Array.isArray(v.associations) && v.associations.length > 0, 'subtipo inválido: ' + m.modelId);
+        const seen = new Set();
+        const associations = v.associations.map(a => {
+          check(object(a) && skills.has(a.skillId) && !seen.has(a.skillId) &&
+            ALIGNMENTS.includes(a.alignment) && ROLES.includes(a.role) &&
+            nonempty(a.evidence) && Array.isArray(a.limitations) &&
+            a.limitations.length > 0 && a.limitations.every(nonempty), 'associação inválida: ' + m.modelId);
+          seen.add(a.skillId);
+          return Object.assign({}, a, {skill: skills.get(a.skillId)});
+        });
+        const variantId = m.modelId + '.' + v.key;
+        variants.set(variantId, freeze({
+          variantId, modelId: m.modelId, topicId: m.topicId, difficulty: m.difficulty,
+          recommendedGrades: m.recommendedGrades, thematicUnit: m.thematicUnit,
+          prerequisites: m.prerequisites, cognitiveDemand: m.cognitiveDemand,
+          visualEngines: m.visualEngines, key: v.key, planSubtype: v.planSubtype,
+          label: v.label, associations
+        }));
+      }
+    }
+    const getSkill = code => skills.get(code) || null;
+    const getModel = id => models.get(id) || null;
+    const getVariant = (id, key = 'default') => variants.get(id + '.' + key) || null;
+    function listSkills(filters = {}) {
+      const f = options(filters, {officialGrade: grade, thematicUnit: nonempty, skillId: nonempty});
+      return freeze([...skills.values()].filter(s =>
+        (!Object.hasOwn(f, 'officialGrade') || s.grade === f.officialGrade) &&
+        (!Object.hasOwn(f, 'thematicUnit') || s.thematicUnit === f.thematicUnit) &&
+        (!Object.hasOwn(f, 'skillId') || s.code === f.skillId)));
+    }
+    function listVariants(filters = {}) {
+      // Os filtros de associação precisam coincidir NO MESMO vínculo.
+      // thematicUnit refere-se à unidade predominante do modelo.
+      const f = options(filters, {
+        modelId: nonempty, topicId: nonempty, thematicUnit: nonempty,
+        recommendedGrade: grade, difficulty: x => [1, 2, 3].includes(x),
+        skillId: nonempty, officialGrade: grade,
+        alignment: x => ALIGNMENTS.includes(x), role: x => ROLES.includes(x),
+        visualEngine: x => ENGINES.includes(x)
+      });
+      const has = k => Object.hasOwn(f, k);
+      const result = [];
+      for (const v of variants.values()) {
+        if ((has('modelId') && v.modelId !== f.modelId) ||
+            (has('topicId') && v.topicId !== f.topicId) ||
+            (has('thematicUnit') && v.thematicUnit !== f.thematicUnit) ||
+            (has('recommendedGrade') && !v.recommendedGrades.includes(f.recommendedGrade)) ||
+            (has('difficulty') && v.difficulty !== f.difficulty) ||
+            (has('visualEngine') && !v.visualEngines.includes(f.visualEngine))) continue;
+        const associations = v.associations.filter(a =>
+          (!has('skillId') || a.skillId === f.skillId) &&
+          (!has('officialGrade') || a.skill.grade === f.officialGrade) &&
+          (!has('alignment') || a.alignment === f.alignment) &&
+          (!has('role') || a.role === f.role));
+        if (associations.length) result.push(freeze(Object.assign({}, v, {associations})));
+      }
+      return freeze(result);
+    }
+    function observedVariant(question) {
+      check(object(question) && nonempty(question.gid) && nonempty(question.q), 'questão sem identificador ou enunciado');
+      check(models.has(question.gid), 'modelo desconhecido: ' + question.gid);
+      const text = question.q.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+      if (question.gid === 'ar1a' || question.gid === 'ar1b') {
+        const match = /calcule\s+(?:o seu|a sua)\s+(perímetro|área)\s*\.$/iu.exec(text);
+        check(match, 'operação geométrica não reconhecida');
+        return match[1].toLowerCase() === 'área' ? 'area' : 'perimeter';
+      }
+      if (question.gid === 'eq1a') {
+        const match = /\bx\s*([+−-])\s*\d+\s*=\s*\d+\s*$/u.exec(text);
+        check(match, 'operação da equação não reconhecida');
+        return match[1] === '+' ? 'addition' : 'subtraction';
+      }
+      return 'default';
+    }
+    function classifyQuestion(question, context = {}) {
+      const c = options(context, {
+        engine: x => ENGINES.includes(x),
+        planSubtype: x => x === null || x === 0 || x === 1
+      });
+      const v = getVariant(question && question.gid, observedVariant(question));
+      check(v, 'subtipo não cadastrado');
+      // V1 pode trocar de gerador em tentativas de evitar repetição.
+      // Em todos os motores a classificação vem da questão efetiva.
+      if (Object.hasOwn(c, 'planSubtype') && c.engine !== 1)
+        check(v.planSubtype === c.planSubtype, 'subtipo real diverge do plano');
+      const visualSupport = object(question.figure);
+      if (Object.hasOwn(c, 'engine'))
+        check(visualSupport === v.visualEngines.includes(c.engine), 'figura diverge do motor informado');
+      return freeze(Object.assign({}, v, {visualSupport}));
+    }
+    function classifyExam(exam, config) {
+      check(object(config) && ENGINES.includes(config.engine) && [1, 2, 3].includes(config.l), 'configuração de prova inválida');
+      check(object(exam) && Array.isArray(exam.plan) && exam.plan.length > 0 &&
+        Array.isArray(exam.versions) && exam.versions.length > 0, 'prova inválida');
+      return freeze(exam.versions.map(ver => {
+        check(object(ver) && Array.isArray(ver.qs) && ver.qs.length === exam.plan.length, 'versão incompleta');
+        return {letter: ver.letra, questions: ver.qs.map((q, i) => {
+          const context = {engine: config.engine};
+          if (config.engine !== 1) {
+            const p = exam.plan[i];
+            const gen = p && p.t && p.t.gens && p.t.gens[config.l] && p.t.gens[config.l][p.gi];
+            check(gen && gen.id === q.gid && Object.hasOwn(p, 'subtype'), 'modelo real diverge do plano');
+            context.planSubtype = p.subtype;
+          }
+          return Object.assign({position: i + 1}, classifyQuestion(q, context));
+        })};
+      }));
+    }
+    return Object.freeze({schemaVersion: 1, catalogVersion: catalog.catalogVersion,
+      alignmentVersion: matrix.alignmentVersion, getSkill, getModel, getVariant,
+      listSkills, listVariants, classifyQuestion, classifyExam});
+  }
+  const api = Object.freeze({createCurriculum});
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GeradorCurriculum = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+window.GeradorCurriculumBundle = {"catalog":{"schemaVersion":1,"catalogVersion":"1.0.0","scope":"Seleção inicial de habilidades para a matriz GP-2.2-A1; não representa toda a BNCC.","source":{"id":"bncc-mec-2018","publisher":"Ministério da Educação","title":"Base Nacional Comum Curricular","editionYear":2018,"url":"https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf","verifiedOn":"2026-12-06","pageConvention":"printedPage: número impresso; pdfPage: posição 1-based no PDF consultado","descriptionType":"Síntese pedagógica do projeto, não transcrição oficial"},"skills":[{"code":"EF04MA15","stage":"EF","grade":4,"component":"Matemática","thematicUnit":"Álgebra","summary":"Termo desconhecido em igualdades com naturais","printedPage":291,"pdfPage":293,"sourceId":"bncc-mec-2018"},{"code":"EF04MA20","stage":"EF","grade":4,"component":"Matemática","thematicUnit":"Grandezas e medidas","summary":"Medição e estimativa de grandezas, inclusive perímetro","printedPage":293,"pdfPage":295,"sourceId":"bncc-mec-2018"},{"code":"EF05MA12","stage":"EF","grade":5,"component":"Matemática","thematicUnit":"Álgebra","summary":"Problemas de proporcionalidade direta","printedPage":295,"pdfPage":297,"sourceId":"bncc-mec-2018"},{"code":"EF06MA07","stage":"EF","grade":6,"component":"Matemática","thematicUnit":"Números","summary":"Significados, comparação e equivalência de frações","printedPage":301,"pdfPage":303,"sourceId":"bncc-mec-2018"},{"code":"EF06MA09","stage":"EF","grade":6,"component":"Matemática","thematicUnit":"Números","summary":"Problemas de fração de quantidade com resultado natural","printedPage":301,"pdfPage":303,"sourceId":"bncc-mec-2018"},{"code":"EF06MA10","stage":"EF","grade":6,"component":"Matemática","thematicUnit":"Números","summary":"Problemas aditivos e subtrativos com frações positivas","printedPage":301,"pdfPage":303,"sourceId":"bncc-mec-2018"},{"code":"EF06MA13","stage":"EF","grade":6,"component":"Matemática","thematicUnit":"Números","summary":"Problemas percentuais por estratégias sem regra de três","printedPage":301,"pdfPage":303,"sourceId":"bncc-mec-2018"},{"code":"EF06MA14","stage":"EF","grade":6,"component":"Matemática","thematicUnit":"Álgebra","summary":"Conservação da igualdade e determinação de incógnitas","printedPage":303,"pdfPage":305,"sourceId":"bncc-mec-2018"},{"code":"EF06MA24","stage":"EF","grade":6,"component":"Matemática","thematicUnit":"Grandezas e medidas","summary":"Problemas de medidas sem fórmulas","printedPage":303,"pdfPage":305,"sourceId":"bncc-mec-2018"},{"code":"EF07MA02","stage":"EF","grade":7,"component":"Matemática","thematicUnit":"Números","summary":"Problemas percentuais com acréscimos e decréscimos simples","printedPage":307,"pdfPage":309,"sourceId":"bncc-mec-2018"},{"code":"EF07MA11","stage":"EF","grade":7,"component":"Matemática","thematicUnit":"Números","summary":"Multiplicação, divisão e propriedades dos racionais","printedPage":307,"pdfPage":309,"sourceId":"bncc-mec-2018"},{"code":"EF07MA17","stage":"EF","grade":7,"component":"Matemática","thematicUnit":"Álgebra","summary":"Proporcionalidade direta e inversa com expressão algébrica","printedPage":307,"pdfPage":309,"sourceId":"bncc-mec-2018"},{"code":"EF07MA18","stage":"EF","grade":7,"component":"Matemática","thematicUnit":"Álgebra","summary":"Problemas redutíveis a equações lineares","printedPage":307,"pdfPage":309,"sourceId":"bncc-mec-2018"},{"code":"EF07MA31","stage":"EF","grade":7,"component":"Matemática","thematicUnit":"Grandezas e medidas","summary":"Construção de expressões para áreas de polígonos","printedPage":309,"pdfPage":311,"sourceId":"bncc-mec-2018"},{"code":"EF07MA32","stage":"EF","grade":7,"component":"Matemática","thematicUnit":"Grandezas e medidas","summary":"Problemas de área mediante decomposição e equivalência","printedPage":309,"pdfPage":311,"sourceId":"bncc-mec-2018"},{"code":"EF07MA35","stage":"EF","grade":7,"component":"Matemática","thematicUnit":"Probabilidade e estatística","summary":"Significado da média, cálculo e relação com amplitude","printedPage":311,"pdfPage":313,"sourceId":"bncc-mec-2018"},{"code":"EF08MA04","stage":"EF","grade":8,"component":"Matemática","thematicUnit":"Números","summary":"Problemas percentuais, inclusive com tecnologia digital","printedPage":313,"pdfPage":315,"sourceId":"bncc-mec-2018"},{"code":"EF08MA09","stage":"EF","grade":8,"component":"Matemática","thematicUnit":"Álgebra","summary":"Problemas redutíveis a equações quadráticas ax² = b","printedPage":313,"pdfPage":315,"sourceId":"bncc-mec-2018"},{"code":"EF08MA13","stage":"EF","grade":8,"component":"Matemática","thematicUnit":"Álgebra","summary":"Problemas de proporcionalidade direta e inversa","printedPage":313,"pdfPage":315,"sourceId":"bncc-mec-2018"},{"code":"EF08MA19","stage":"EF","grade":8,"component":"Matemática","thematicUnit":"Grandezas e medidas","summary":"Problemas de área de quadriláteros, triângulos e círculos","printedPage":315,"pdfPage":317,"sourceId":"bncc-mec-2018"},{"code":"EF08MA25","stage":"EF","grade":8,"component":"Matemática","thematicUnit":"Probabilidade e estatística","summary":"Tendência central, significado e dispersão pela amplitude","printedPage":315,"pdfPage":317,"sourceId":"bncc-mec-2018"},{"code":"EF09MA05","stage":"EF","grade":9,"component":"Matemática","thematicUnit":"Números","summary":"Percentuais sucessivos e determinação de taxas","printedPage":317,"pdfPage":319,"sourceId":"bncc-mec-2018"},{"code":"EF09MA07","stage":"EF","grade":9,"component":"Matemática","thematicUnit":"Álgebra","summary":"Problemas de razão entre grandezas de espécies diferentes","printedPage":317,"pdfPage":319,"sourceId":"bncc-mec-2018"}]},"matrix":{"schemaVersion":1,"alignmentVersion":"1.0.0","catalogVersion":"1.0.0","catalogPath":"curriculum/bncc-ef.json","catalogBlob":"3b25a0b99ee90d53fc4520c72ad0d132a0b906a0","source":{"approvedMatrix":"GP-2.2-A1","sourceCommit":"8958505cb04f208e94fd70e72852b54ab99677a5","sourceHtmlBlob":"452224492743ef0b07f16882369a37c1f89d6e9e","reviewStatus":"teacher-approved-matrix","scope":"Associações pedagógicas propostas e aprovadas para os modelos existentes; não equivalem a certificação de domínio integral da BNCC."},"policy":{"gradeMeaning":"Ano recomendado de utilização é independente do ano oficial da habilidade; pode incluir revisão e aprofundamento.","difficultyMeaning":"Nível interno do motor, não escolaridade.","alignmentDefinitions":{"direct":"Avalia componente central da habilidade, sem garantir domínio integral.","partial":"Mobiliza apenas parte da habilidade.","prerequisite":"Mobiliza conhecimentos prévios.","none":"Sem associação fundamentada; não cadastrar código sem evidência."},"complementaryMeaning":"Associação complementar não deve ser apresentada como cobertura principal.","variantResolution":"Nos motores 2, 21 e 211, plan.subtype fixa os três modelos de operação variável; 0 e 1 conforme os registros. No motor 1, identificar modelo e operação de cada questão real, nunca presumir o subtipo pelo plano.","visualSupportMeaning":"visualEngines registra motores com figura adicional, não comprova aprendizagem.","notes":["As associações D/P/R preservam a matriz aprovada; os graus são julgamentos pedagógicos, não classificações do MEC.","ar1a e ar1b: as variantes de área mantêm EF06MA24 parcial da linha geral e EF07MA31 parcial complementar, conforme detalhamento A1.","eq1a foi separado em adição e subtração com associações idênticas, para representar a distinção já existente no motor.","EF08MA25 em m2 é complementar; não explicita média ponderada.","Não usar a ausência de ano recomendado como prova de ausência de relação curricular."]},"models":[{"modelId":"pc1a","topicId":"perc","difficulty":1,"recommendedGrades":[6],"thematicUnit":"Números","label":"Porcentagem de um número","prerequisites":["Divisão por 100","Proporcionalidade"],"cognitiveDemand":"application","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Porcentagem de um número","associations":[{"skillId":"EF06MA13","alignment":"partial","evidence":"Calcula p% de uma quantidade.","limitations":["Não apresenta situação-problema nem exige estratégia sem regra de três."],"role":"primary"}]}]},{"modelId":"pc1b","topicId":"perc","difficulty":1,"recommendedGrades":[6,7],"thematicUnit":"Números","label":"Valor monetário de desconto","prerequisites":["Porcentagem","Sistema monetário"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Valor monetário de desconto","associations":[{"skillId":"EF06MA13","alignment":"direct","evidence":"Determina desconto em situação de compra.","limitations":["Estratégia de resolução não é exigida."],"role":"primary"},{"skillId":"EF07MA02","alignment":"direct","evidence":"Resolve problema de decréscimo percentual simples.","limitations":["Não solicita elaboração de problema nem preço final."],"role":"primary"}]}]},{"modelId":"pc2a","topicId":"perc","difficulty":2,"recommendedGrades":[7],"thematicUnit":"Números","label":"Preço final após desconto","prerequisites":["Porcentagem","Subtração"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Preço final após desconto","associations":[{"skillId":"EF07MA02","alignment":"direct","evidence":"Determina preço após decréscimo percentual.","limitations":["Não solicita elaboração de problema."],"role":"primary"}]}]},{"modelId":"pc2b","topicId":"perc","difficulty":2,"recommendedGrades":[7,8],"thematicUnit":"Números","label":"Taxa percentual de aumento","prerequisites":["Razão","Valor inicial","Variação"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Taxa percentual de aumento","associations":[{"skillId":"EF07MA02","alignment":"direct","evidence":"Identifica aumento percentual simples a partir de dois preços.","limitations":["Não exige elaboração de problema."],"role":"primary"},{"skillId":"EF08MA04","alignment":"direct","evidence":"Determina taxa percentual de aumento.","limitations":["Não exige uso de tecnologia digital."],"role":"primary"}]}]},{"modelId":"pc3a","topicId":"perc","difficulty":3,"recommendedGrades":[9],"thematicUnit":"Números","label":"Aumento e desconto sucessivos","prerequisites":["Fatores multiplicativos","Porcentagem"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Aumento e desconto sucessivos","associations":[{"skillId":"EF09MA05","alignment":"direct","evidence":"Aplica percentuais sucessivos sobre bases diferentes.","limitations":["Não exige elaboração de problema, tecnologia digital nem explicação da não reversibilidade."],"role":"primary"}]}]},{"modelId":"pc3b","topicId":"perc","difficulty":3,"recommendedGrades":[9],"thematicUnit":"Números","label":"Desconto percentual acumulado","prerequisites":["Fatores multiplicativos","Porcentagens sucessivas"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Desconto percentual acumulado","associations":[{"skillId":"EF09MA05","alignment":"direct","evidence":"Determina taxa equivalente de descontos sucessivos.","limitations":["Não exige elaboração de problema ou tecnologia digital."],"role":"primary"}]}]},{"modelId":"rt1","topicId":"regra","difficulty":1,"recommendedGrades":[6,7],"thematicUnit":"Álgebra","label":"Quantidade e preço","prerequisites":["Razão","Multiplicação"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Quantidade e preço","associations":[{"skillId":"EF05MA12","alignment":"direct","evidence":"Relaciona quantidades e preços em proporção direta.","limitations":["Não solicita elaboração de problema."],"role":"primary"},{"skillId":"EF07MA17","alignment":"partial","evidence":"Resolve problema de proporcionalidade direta.","limitations":["Não exige expressão algébrica da relação."],"role":"primary"},{"skillId":"EF08MA13","alignment":"direct","evidence":"Resolve problema entre grandezas diretamente proporcionais.","limitations":["Não exige elaboração de problema nem estratégias variadas."],"role":"primary"}]}]},{"modelId":"rt2a","topicId":"regra","difficulty":2,"recommendedGrades":[7,8],"thematicUnit":"Álgebra","label":"Consumo de combustível","prerequisites":["Taxa unitária","Divisão"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Consumo de combustível","associations":[{"skillId":"EF07MA17","alignment":"partial","evidence":"Relaciona distância e combustível sob consumo constante.","limitations":["Não exige expressão algébrica."],"role":"primary"},{"skillId":"EF08MA13","alignment":"direct","evidence":"Resolve problema de proporcionalidade direta.","limitations":["Não exige elaboração de problema nem estratégias variadas."],"role":"primary"}]}]},{"modelId":"rt2b","topicId":"regra","difficulty":2,"recommendedGrades":[6,7,8],"thematicUnit":"Álgebra","label":"Redimensionamento de receita","prerequisites":["Razão","Fator de escala"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Redimensionamento de receita","associations":[{"skillId":"EF05MA12","alignment":"direct","evidence":"Amplia quantidades de ingredientes proporcionalmente.","limitations":["Não solicita elaboração de problema."],"role":"primary"},{"skillId":"EF07MA17","alignment":"partial","evidence":"Resolve proporcionalidade direta em receita.","limitations":["Não exige expressão algébrica."],"role":"primary"},{"skillId":"EF08MA13","alignment":"direct","evidence":"Resolve problema entre grandezas diretamente proporcionais.","limitations":["Não exige elaboração de problema nem estratégias variadas."],"role":"primary"}]}]},{"modelId":"rt3a","topicId":"regra","difficulty":3,"recommendedGrades":[7,8],"thematicUnit":"Álgebra","label":"Operários e duração da obra","prerequisites":["Proporcionalidade inversa","Multiplicação e divisão"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Operários e duração da obra","associations":[{"skillId":"EF07MA17","alignment":"partial","evidence":"Relaciona trabalhadores e tempo inversamente.","limitations":["Não exige expressão algébrica."],"role":"primary"},{"skillId":"EF08MA13","alignment":"direct","evidence":"Resolve situação de proporcionalidade inversa sob produtividade constante.","limitations":["Não exige elaboração de problema nem estratégias variadas."],"role":"primary"}]}]},{"modelId":"rt3b","topicId":"regra","difficulty":3,"recommendedGrades":[7,8],"thematicUnit":"Álgebra","label":"Velocidade e tempo de percurso","prerequisites":["Velocidade média","Distância","Tempo"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Velocidade e tempo de percurso","associations":[{"skillId":"EF07MA17","alignment":"partial","evidence":"Relaciona velocidade e tempo em percurso fixo.","limitations":["Não exige expressão algébrica."],"role":"primary"},{"skillId":"EF08MA13","alignment":"direct","evidence":"Resolve problema de proporcionalidade inversa.","limitations":["Não exige elaboração de problema nem estratégias variadas."],"role":"primary"},{"skillId":"EF09MA07","alignment":"direct","evidence":"Mobiliza razão velocidade entre distância e tempo.","limitations":["Não exige determinar explicitamente uma nova razão nem elaborar problema."],"role":"primary"}]}]},{"modelId":"eq1a","topicId":"eq","difficulty":1,"recommendedGrades":[6,7],"thematicUnit":"Álgebra","label":"Equações aditivas e subtrativas","prerequisites":["Igualdade","Operações inversas"],"cognitiveDemand":"application","visualEngines":[],"variants":[{"key":"addition","planSubtype":0,"label":"Equação x + b = c","associations":[{"skillId":"EF04MA15","alignment":"direct","evidence":"Determina termo desconhecido em igualdade aditiva ou subtrativa de naturais.","limitations":["Não exige justificar a igualdade."],"role":"primary"},{"skillId":"EF06MA14","alignment":"partial","evidence":"Utiliza operações inversas para determinar incógnita.","limitations":["Não exige reconhecer ou demonstrar conservação da igualdade."],"role":"primary"},{"skillId":"EF07MA18","alignment":"partial","evidence":"Resolve equação linear fornecida.","limitations":["Não exige modelar situação-problema."],"role":"primary"}]},{"key":"subtraction","planSubtype":1,"label":"Equação x − b = c","associations":[{"skillId":"EF04MA15","alignment":"direct","evidence":"Determina termo desconhecido em igualdade aditiva ou subtrativa de naturais.","limitations":["Não exige justificar a igualdade."],"role":"primary"},{"skillId":"EF06MA14","alignment":"partial","evidence":"Utiliza operações inversas para determinar incógnita.","limitations":["Não exige reconhecer ou demonstrar conservação da igualdade."],"role":"primary"},{"skillId":"EF07MA18","alignment":"partial","evidence":"Resolve equação linear fornecida.","limitations":["Não exige modelar situação-problema."],"role":"primary"}]}]},{"modelId":"eq1b","topicId":"eq","difficulty":1,"recommendedGrades":[6,7],"thematicUnit":"Álgebra","label":"Equação multiplicativa","prerequisites":["Multiplicação","Divisão"],"cognitiveDemand":"application","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Equação multiplicativa","associations":[{"skillId":"EF04MA15","alignment":"direct","evidence":"Determina fator desconhecido em igualdade com naturais.","limitations":["Não exige justificar a igualdade."],"role":"primary"},{"skillId":"EF06MA14","alignment":"partial","evidence":"Determina incógnita por operação inversa.","limitations":["Não exige explicitar conservação da igualdade."],"role":"primary"},{"skillId":"EF07MA18","alignment":"partial","evidence":"Resolve equação linear fornecida.","limitations":["Não exige modelar situação-problema."],"role":"primary"}]}]},{"modelId":"eq2a","topicId":"eq","difficulty":2,"recommendedGrades":[7],"thematicUnit":"Álgebra","label":"Equação ax + b = c","prerequisites":["Inteiros","Propriedades da igualdade"],"cognitiveDemand":"application","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Equação ax + b = c","associations":[{"skillId":"EF07MA18","alignment":"partial","evidence":"Resolve equação linear em duas etapas.","limitations":["Equação é fornecida; não exige modelagem."],"role":"primary"}]}]},{"modelId":"eq2b","topicId":"eq","difficulty":2,"recommendedGrades":[7],"thematicUnit":"Álgebra","label":"Número descrito verbalmente","prerequisites":["Linguagem algébrica","Operações inversas"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Número descrito verbalmente","associations":[{"skillId":"EF07MA18","alignment":"direct","evidence":"Resolve problema verbal redutível a uma equação linear.","limitations":["Pode ser resolvido aritmeticamente; não exige formalização nem elaboração."],"role":"primary"}]}]},{"modelId":"eq3a","topicId":"eq","difficulty":3,"recommendedGrades":[7,8],"thematicUnit":"Álgebra","label":"Incógnita nos dois membros","prerequisites":["Inteiros","Redução de termos semelhantes"],"cognitiveDemand":"application","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Incógnita nos dois membros","associations":[{"skillId":"EF07MA18","alignment":"partial","evidence":"Resolve equação linear com incógnita nos dois membros.","limitations":["Não exige interpretação contextual."],"role":"primary"}]}]},{"modelId":"eq3b","topicId":"eq","difficulty":3,"recommendedGrades":[7,8],"thematicUnit":"Álgebra","label":"Equação com parênteses","prerequisites":["Distributividade","Propriedades da igualdade"],"cognitiveDemand":"application","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Equação com parênteses","associations":[{"skillId":"EF07MA18","alignment":"partial","evidence":"Resolve equação linear com parênteses.","limitations":["Não exige modelagem ou justificativa das transformações."],"role":"primary"}]}]},{"modelId":"ar1a","topicId":"area","difficulty":1,"recommendedGrades":[6,7],"thematicUnit":"Grandezas e medidas","label":"Retângulo","prerequisites":["Comprimento","Área","Multiplicação"],"cognitiveDemand":"application","visualEngines":[21,211],"variants":[{"key":"perimeter","planSubtype":0,"label":"Perímetro do retângulo","associations":[{"skillId":"EF06MA24","alignment":"partial","evidence":"Calcula medida do contorno.","limitations":["Não exige estratégia sem fórmulas."],"role":"primary"},{"skillId":"EF04MA20","alignment":"partial","evidence":"Calcula perímetro a partir de medidas dadas.","limitations":["Não exige medir, estimar ou usar instrumentos."],"role":"primary"}]},{"key":"area","planSubtype":1,"label":"Área do retângulo","associations":[{"skillId":"EF08MA19","alignment":"direct","evidence":"Calcula área de quadrilátero com medidas dadas.","limitations":["Não exige elaboração de problema nem aplicação em contexto mais amplo."],"role":"primary"},{"skillId":"EF06MA24","alignment":"partial","evidence":"Calcula medida de superfície.","limitations":["Não exige estratégia sem fórmulas."],"role":"primary"},{"skillId":"EF07MA31","alignment":"partial","evidence":"Aplica expressão de área.","limitations":["Não exige construir a expressão."],"role":"complementary"}]}]},{"modelId":"ar1b","topicId":"area","difficulty":1,"recommendedGrades":[6,7],"thematicUnit":"Grandezas e medidas","label":"Quadrado","prerequisites":["Comprimento","Área","Multiplicação"],"cognitiveDemand":"application","visualEngines":[21,211],"variants":[{"key":"perimeter","planSubtype":0,"label":"Perímetro do quadrado","associations":[{"skillId":"EF06MA24","alignment":"partial","evidence":"Calcula medida do contorno.","limitations":["Não exige estratégia sem fórmulas."],"role":"primary"},{"skillId":"EF04MA20","alignment":"partial","evidence":"Calcula perímetro a partir de medidas dadas.","limitations":["Não exige medir, estimar ou usar instrumentos."],"role":"primary"}]},{"key":"area","planSubtype":1,"label":"Área do quadrado","associations":[{"skillId":"EF08MA19","alignment":"direct","evidence":"Calcula área de quadrilátero com medidas dadas.","limitations":["Não exige elaboração de problema nem aplicação em contexto mais amplo."],"role":"primary"},{"skillId":"EF06MA24","alignment":"partial","evidence":"Calcula medida de superfície.","limitations":["Não exige estratégia sem fórmulas."],"role":"primary"},{"skillId":"EF07MA31","alignment":"partial","evidence":"Aplica expressão de área.","limitations":["Não exige construir a expressão."],"role":"complementary"}]}]},{"modelId":"ar2a","topicId":"area","difficulty":2,"recommendedGrades":[7,8],"thematicUnit":"Grandezas e medidas","label":"Área de triângulo","prerequisites":["Área de retângulo","Divisão por dois"],"cognitiveDemand":"application","visualEngines":[21,211],"variants":[{"key":"default","planSubtype":null,"label":"Área de triângulo","associations":[{"skillId":"EF07MA31","alignment":"partial","evidence":"Aplica expressão de área de triângulo.","limitations":["Não exige construir a expressão."],"role":"primary"},{"skillId":"EF08MA19","alignment":"direct","evidence":"Calcula área de triângulo com base e altura dadas.","limitations":["Não exige elaboração de problema."],"role":"primary"}]}]},{"modelId":"ar2b","topicId":"area","difficulty":2,"recommendedGrades":[7,8],"thematicUnit":"Grandezas e medidas","label":"Perímetro do quadrado a partir da área","prerequisites":["Quadrados perfeitos","Radiciação","Perímetro"],"cognitiveDemand":"problem-solving","visualEngines":[21,211],"variants":[{"key":"default","planSubtype":null,"label":"Perímetro do quadrado a partir da área","associations":[{"skillId":"EF08MA09","alignment":"direct","evidence":"Resolve relação quadrática de área para recuperar o lado positivo.","limitations":["Não exige escrever a equação nem elaborar problema."],"role":"primary"},{"skillId":"EF04MA20","alignment":"prerequisite","evidence":"Utiliza perímetro após recuperar medida do lado.","limitations":["Não exige medir, estimar ou usar instrumentos."],"role":"primary"}]}]},{"modelId":"ar3a","topicId":"area","difficulty":3,"recommendedGrades":[8],"thematicUnit":"Grandezas e medidas","label":"Área de círculo","prerequisites":["Raio","Potenciação","Número pi"],"cognitiveDemand":"application","visualEngines":[21,211],"variants":[{"key":"default","planSubtype":null,"label":"Área de círculo","associations":[{"skillId":"EF08MA19","alignment":"direct","evidence":"Calcula área de círculo por raio dado.","limitations":["A aproximação de pi é fornecida; não exige elaboração de problema."],"role":"primary"}]}]},{"modelId":"ar3b","topicId":"area","difficulty":3,"recommendedGrades":[7,8],"thematicUnit":"Grandezas e medidas","label":"Área de trapézio","prerequisites":["Área de triângulo","Quadriláteros"],"cognitiveDemand":"application","visualEngines":[21,211],"variants":[{"key":"default","planSubtype":null,"label":"Área de trapézio","associations":[{"skillId":"EF07MA31","alignment":"partial","evidence":"Aplica expressão de área de polígono.","limitations":["Não exige construir a expressão."],"role":"primary"},{"skillId":"EF07MA32","alignment":"partial","evidence":"Calcula área de quadrilátero.","limitations":["Não exige decomposição ou equivalência de áreas."],"role":"primary"},{"skillId":"EF08MA19","alignment":"direct","evidence":"Calcula área de trapézio com bases e altura dadas.","limitations":["Não exige elaboração de problema."],"role":"primary"}]}]},{"modelId":"m1","topicId":"media","difficulty":1,"recommendedGrades":[7],"thematicUnit":"Probabilidade e estatística","label":"Média aritmética simples","prerequisites":["Adição","Divisão"],"cognitiveDemand":"application","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Média aritmética simples","associations":[{"skillId":"EF07MA35","alignment":"partial","evidence":"Calcula média aritmética de quatro notas.","limitations":["Não exige interpretar representatividade ou relacionar média e amplitude."],"role":"primary"}]}]},{"modelId":"m2","topicId":"media","difficulty":2,"recommendedGrades":[8,9],"thematicUnit":"Probabilidade e estatística","label":"Média ponderada","prerequisites":["Média simples","Ponderação"],"cognitiveDemand":"application","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Média ponderada","associations":[{"skillId":"EF08MA25","alignment":"partial","evidence":"Aprofunda cálculo de tendência central mediante ponderação.","limitations":["A habilidade não explicita média ponderada; não exige interpretação ou dispersão."],"role":"complementary"}]}]},{"modelId":"m3","topicId":"media","difficulty":3,"recommendedGrades":[7,8],"thematicUnit":"Probabilidade e estatística","label":"Valor desconhecido na média","prerequisites":["Média aritmética","Operações inversas"],"cognitiveDemand":"problem-solving","visualEngines":[],"variants":[{"key":"default","planSubtype":null,"label":"Valor desconhecido na média","associations":[{"skillId":"EF07MA35","alignment":"partial","evidence":"Recupera valor ausente a partir da média e dos demais valores.","limitations":["Não exige interpretar representatividade ou amplitude."],"role":"primary"},{"skillId":"EF07MA18","alignment":"partial","evidence":"Mobiliza relação linear entre soma e média.","limitations":["Não exige formular equação."],"role":"primary"}]}]},{"modelId":"fr1a","topicId":"frac","difficulty":1,"recommendedGrades":[6],"thematicUnit":"Números","label":"Adição de frações com denominadores iguais","prerequisites":["Unidade fracionária","Simplificação"],"cognitiveDemand":"application","visualEngines":[211],"variants":[{"key":"default","planSubtype":null,"label":"Adição de frações com denominadores iguais","associations":[{"skillId":"EF06MA10","alignment":"partial","evidence":"Soma frações positivas de mesma unidade fracionária.","limitations":["Não exige resolver situação-problema ou elaborá-la."],"role":"primary"}]}]},{"modelId":"fr1b","topicId":"frac","difficulty":1,"recommendedGrades":[6],"thematicUnit":"Números","label":"Subtração de frações com denominadores iguais","prerequisites":["Unidade fracionária","Simplificação"],"cognitiveDemand":"application","visualEngines":[211],"variants":[{"key":"default","planSubtype":null,"label":"Subtração de frações com denominadores iguais","associations":[{"skillId":"EF06MA10","alignment":"partial","evidence":"Subtrai frações positivas de mesma unidade fracionária.","limitations":["Não exige resolver situação-problema ou elaborá-la."],"role":"primary"}]}]},{"modelId":"fr2","topicId":"frac","difficulty":2,"recommendedGrades":[6,7],"thematicUnit":"Números","label":"Adição de frações com denominadores diferentes","prerequisites":["Múltiplos","Equivalência de frações"],"cognitiveDemand":"application","visualEngines":[211],"variants":[{"key":"default","planSubtype":null,"label":"Adição de frações com denominadores diferentes","associations":[{"skillId":"EF06MA10","alignment":"partial","evidence":"Soma frações positivas de denominadores diferentes.","limitations":["Não exige resolver situação-problema ou elaborá-la."],"role":"primary"},{"skillId":"EF06MA07","alignment":"partial","evidence":"Mobiliza equivalência para operar e simplificar frações.","limitations":["Não exige explicar equivalência nem comparar frações."],"role":"primary"}]}]},{"modelId":"fr3a","topicId":"frac","difficulty":3,"recommendedGrades":[7],"thematicUnit":"Números","label":"Divisão de frações","prerequisites":["Multiplicação de frações","Inverso multiplicativo"],"cognitiveDemand":"application","visualEngines":[211],"variants":[{"key":"default","planSubtype":null,"label":"Divisão de frações","associations":[{"skillId":"EF07MA11","alignment":"direct","evidence":"Aplica divisão entre números racionais positivos.","limitations":["Não exige relacionar operações nem explicar propriedades operatórias."],"role":"primary"}]}]},{"modelId":"fr3b","topicId":"frac","difficulty":3,"recommendedGrades":[6],"thematicUnit":"Números","label":"Fração de quantidade","prerequisites":["Divisão","Multiplicação"],"cognitiveDemand":"application","visualEngines":[211],"variants":[{"key":"default","planSubtype":null,"label":"Fração de quantidade","associations":[{"skillId":"EF06MA09","alignment":"partial","evidence":"Calcula fração de quantidade com resultado natural.","limitations":["Não apresenta situação-problema nem exige elaboração."],"role":"primary"}]}]}]}};
+
+/* GP-2.2-B1-R1 — consulta por ano, sem geração filtrada. */
+(function (root) {
+  'use strict';
+  const data = root.GeradorCurriculumBundle;
+  const gradeOptions = ['all','4','5','6','7','8','9'];
+  const criterionOptions = ['recommended','official'];
+  const alignmentLabels = {direct:'D',partial:'P',prerequisite:'R'};
+  const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function mount(doc) {
+    const grade = doc.querySelector('#currGrade'), criterion = doc.querySelector('#currCriterion');
+    const status = doc.querySelector('#currStatus'), results = doc.querySelector('#currResults');
+    const help = doc.querySelector('#currHelp');
+    if (!grade || !criterion || !status || !results || !help) return false;
+    try {
+      const api = root.GeradorCurriculum.createCurriculum(data.catalog,data.matrix);
+      function render() {
+        const g = gradeOptions.includes(grade.value)?grade.value:'all';
+        const c = criterionOptions.includes(criterion.value)?criterion.value:'recommended';
+        grade.value=g;criterion.value=c;
+        const f = g==='all'?{}:{[c==='official'?'officialGrade':'recommendedGrade']:Number(g)};
+        const list=api.listVariants(f);
+        const modelCount=new Set(list.map(v=>v.modelId)).size;
+        help.textContent=c==='official'?'Filtra pelo ano registrado na BNCC. Pode incluir exercícios recomendados para outros anos.':'Filtra pela recomendação pedagógica do projeto. As habilidades associadas podem pertencer a outros anos.';
+        status.textContent=list.length?modelCount+' modelos · '+list.length+' variantes':'Nenhum modelo corresponde a este critério.';
+        results.innerHTML=list.map(v=>'<li data-variant="'+escape(v.variantId)+'"><strong>'+escape(v.label)+'</strong><small>'+escape(v.modelId)+' · Nível '+v.difficulty+' · Uso: '+v.recommendedGrades.map(n=>n+'º').join(', ')+'</small><small>'+v.associations.map(a=>escape(a.skillId)+' ('+alignmentLabels[a.alignment]+(a.role==='complementary'?', complementar':'')+')').join(' · ')+'</small></li>').join('');
+      }
+      grade.value='all';criterion.value='recommended';
+      grade.addEventListener('change',render);criterion.addEventListener('change',render);
+      render();grade.disabled=false;criterion.disabled=false;return true;
+    } catch (error) {
+      grade.disabled=true;criterion.disabled=true;results.innerHTML='';
+      status.textContent='Consulta curricular indisponível. A geração tradicional permanece disponível.';
+      return false;
+    }
+  }
+  root.GeradorGradeExplorer=Object.freeze({mount});
+  if(typeof document!=='undefined') mount(document);
+})(typeof window!=='undefined'?window:globalThis);
 </script>
 <script>
 (function () {
