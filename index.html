@@ -246,7 +246,7 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
 
       <details id="curriculumExplorer" class="curriculum-explorer">
         <summary>Consultar escolaridade e BNCC</summary>
-        <p class="pequeno curr-help">Consulta do banco de modelos. Nesta etapa, os filtros não alteram a prova, o sorteio nem o código.</p>
+        <p class="pequeno curr-help">Consulta do banco de modelos. Estes filtros não alteram a prova. Use a seção Geração curricular para gerar uma avaliação filtrada.</p>
         <div class="campos">
           <label for="currGrade">Ano escolar
             <select id="currGrade" aria-describedby="currStatus" disabled>
@@ -270,6 +270,34 @@ table.gabarito { width: 100%; border-collapse: collapse; font-size: .95rem; marg
         <p id="currStatus" class="curr-status" role="status" aria-live="polite" aria-atomic="true">Consulta curricular indisponível.</p>
         <ul class="curr-list pequeno" id="currResults" aria-label="Variantes curriculares encontradas" tabindex="0"></ul>
         <p class="pequeno curr-help">D: direta; P: parcial; R: pré-requisito. Associação curricular não comprova domínio integral da habilidade.</p>
+      </details>
+      <details id="currGenPanel" class="curriculum-explorer no-print">
+        <summary>Geração curricular por escolaridade</summary>
+        <p class="pequeno curr-help" id="currActive" role="status" aria-live="polite">Modo tradicional.</p>
+        <p class="pequeno">Configure o ano e o nível. O botão gera uma prova com todos os temas elegíveis; depois, você pode desmarcar temas nos controles abaixo.</p>
+        <div class="campos">
+          <label for="currGenGrade">Ano escolar
+            <select id="currGenGrade" disabled>
+              <option value="4">4º ano — habilidade antecedente</option>
+              <option value="5">5º ano — habilidade antecedente</option>
+              <option value="6">6º ano</option><option value="7" selected>7º ano</option>
+              <option value="8">8º ano</option><option value="9">9º ano</option>
+            </select>
+          </label>
+          <label for="currGenCriterion">Critério de geração
+            <select id="currGenCriterion" disabled>
+              <option value="recommended">Ano recomendado de aplicação</option>
+              <option value="official">Ano oficial da habilidade BNCC</option>
+            </select>
+          </label>
+          <label for="currGenLevel">Nível
+            <select id="currGenLevel" disabled><option value="1">Fácil</option><option value="2" selected>Médio</option><option value="3">Difícil</option></select>
+          </label>
+          <p class="pequeno curr-help" id="currGenStatus" role="status" aria-live="polite">Geração curricular indisponível.</p>
+          <button type="button" class="btn primario" id="currGenApply" disabled>Gerar com todos os temas elegíveis</button>
+          <button type="button" class="btn" id="currGenTraditional" disabled>Voltar à geração tradicional</button>
+        </div>
+        <p class="pequeno">O código V22 registra a seleção efetiva. As associações curriculares podem ser diretas, parciais, complementares ou de pré-requisito.</p>
       </details>
       <fieldset>
         <legend>Temas</legend>
@@ -2013,7 +2041,19 @@ window.GeradorCurriculumBundle = {"catalog":{"schemaVersion":1,"catalogVersion":
   };
 
   var Core = window.GeradorVisualCore;
-  var TOPICS = Core.TOPICS, buildExam = Core.buildExam, encodeCode = Core.encodeCode, decodeCode = Core.decodeCode;
+  var TOPICS = Core.TOPICS, CurrGen = null;
+  try {
+    if (window.GeradorCurricularGeneration && window.GeradorCurriculum && window.GeradorCurriculumBundle) {
+      var cb = window.GeradorCurriculumBundle;
+      CurrGen = window.GeradorCurricularGeneration.createGeneration(Core, window.GeradorCurriculum.createCurriculum(cb.catalog, cb.matrix));
+    }
+  } catch (e) { /* traditional generation remains available */ }
+  function buildExam(c) { return c.engine === 22 ? CurrGen.buildExam(c) : Core.buildExam(c); }
+  function encodeCode(c) { return c.engine === 22 ? CurrGen.encodeCode(c) : Core.encodeCode(c); }
+  function decodeCode(s) {
+    var c = CurrGen && CurrGen.decodeCode(s);
+    return c ? Object.assign({}, c) : Core.decodeCode(s);
+  }
   var LEVELS = ['Fácil', 'Médio', 'Difícil'];
   function $(s) { return document.querySelector(s); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -2049,6 +2089,63 @@ window.GeradorCurriculumBundle = {"catalog":{"schemaVersion":1,"catalogVersion":
     $('#nOut').textContent = cfg.n;
     $('#v' + cfg.v).checked = true;
     $('#l' + cfg.l).checked = true;
+    if (CurrGen) syncCurrActive();
+  }
+
+  function draftCurr() {
+    return {grade:Number($('#currGenGrade').value),criterion:$('#currGenCriterion').value,l:Number($('#currGenLevel').value)};
+  }
+  function updateCurrOffer() {
+    if (!CurrGen) return;
+    try {
+      var d=draftCurr(), e=CurrGen.eligible(d);
+      $('#currGenApply').disabled=!e.mask;
+      var names=TOPICS.filter(function(t,i){return e.mask&(1<<i);}).map(function(t){return t.nome;});
+      $('#currGenStatus').textContent=e.mask?e.variantIds.length+' variantes elegíveis: '+names.join(', ')+'.':'Nenhum modelo disponível para este ano e nível.';
+    } catch(e) { $('#currGenApply').disabled=true; $('#currGenStatus').textContent='Seleção curricular inválida.'; }
+  }
+  function syncCurrActive() {
+    var active=cfg.engine===22;
+    $('#currActive').textContent=active?'Prova atual: V22 · '+cfg.grade+'º ano · '+(cfg.criterion==='official'?'ano oficial BNCC':'ano recomendado')+'.':'Prova atual: modo tradicional.';
+    $('#currGenTraditional').disabled=!active;
+    $('#nMais').disabled=active&&cfg.n>=CurrGen.capacity(cfg);
+  }
+  function syncCurrDraft() {
+    if (!CurrGen) return;
+    if (cfg.engine===22) {
+      $('#currGenGrade').value=String(cfg.grade);
+      $('#currGenCriterion').value=cfg.criterion;
+      $('#currGenPanel').open=true;
+    }
+    $('#currGenLevel').value=String(cfg.l);
+    updateCurrOffer();
+  }
+  function currFailure(e) {
+    if(validCfg) {cfg=Object.assign({},validCfg);syncControls();}
+    toast('Não foi possível gerar: '+String(e.message||e).replace(/^V22: /,'')+'. A prova anterior foi preservada.');
+    return false;
+  }
+  function applyCurr() {
+    try {
+      var d=draftCurr(),e=CurrGen.eligible(d);
+      if(!e.mask)throw Error('nenhum modelo elegível');
+      var next=CurrGen.selectByGrade(Object.assign({},cfg,d,{mask:e.mask}));
+      if(next.n>CurrGen.capacity(next))throw Error('reduza a quantidade para até '+CurrGen.capacity(next)+' questões');
+      cfg=Object.assign({},next);
+      if(gerar()) {syncCurrDraft();toast('Avaliação curricular gerada.');}
+    } catch(e){currFailure(e);}
+  }
+  function bindCurr() {
+    if(!CurrGen)return;
+    $('#currGenGrade').disabled=false;$('#currGenCriterion').disabled=false;$('#currGenLevel').disabled=false;
+    $('#currGenGrade').value='7';$('#currGenCriterion').value='recommended';
+    ['#currGenGrade','#currGenCriterion','#currGenLevel'].forEach(function(s){$(s).addEventListener('change',updateCurrOffer);});
+    $('#currGenApply').addEventListener('click',applyCurr);
+    $('#currGenTraditional').addEventListener('click',function(){
+      cfg={mask:cfg.mask,n:cfg.n,v:cfg.v,l:cfg.l,seed:cfg.seed,engine:211};
+      if(gerar()){syncCurrDraft();toast('Geração tradicional ativada.');}
+    });
+    syncCurrDraft();
   }
 
   /* ---------- folhas ---------- */
@@ -2116,13 +2213,26 @@ window.GeradorCurriculumBundle = {"catalog":{"schemaVersion":1,"catalogVersion":
   function linkDaProva(code) { return location.href.split('#')[0] + '#' + code; }
 
   function gerar() {
-    try { var next = buildExam(cfg); exam = next; validCfg = Object.assign({}, cfg); render(); return true; }
-    catch (e) { if (validCfg) { cfg = Object.assign({}, validCfg); syncControls(); render(); } toast('Não consegui montar questões distintas. Tente outra configuração ou sorteie novamente.'); return false; }
+    var oldExam=exam,oldCfg=validCfg;
+    try { var next = buildExam(cfg); encodeCode(cfg); exam = next; syncControls(); render(); validCfg = Object.assign({}, cfg); return true; }
+    catch (e) {
+      exam=oldExam;validCfg=oldCfg;
+      if (cfg.engine===22&&oldCfg) {cfg=Object.assign({},oldCfg);syncControls();render();return currFailure(e);}
+      if (oldCfg) { cfg = Object.assign({}, oldCfg); syncControls(); render(); }
+      toast('Não consegui montar questões distintas. Tente outra configuração ou sorteie novamente.'); return false;
+    }
   }
   function novaConfiguracao() {
-    cfg.engine = 211;
     if (!Number.isSafeInteger(cfg.seed) || cfg.seed < 0 || cfg.seed > 1073741823) cfg.seed = DEFAULT.seed;
-    gerar();
+    if(cfg.engine===22) {
+      try {
+        if(validCfg&&(cfg.mask!==validCfg.mask||cfg.l!==validCfg.l))cfg=Object.assign({},CurrGen.selectByGrade(cfg));
+        if(gerar())syncCurrDraft();
+      }catch(e){currFailure(e);}
+      return;
+    }
+    cfg.engine = 211;
+    if(gerar()&&CurrGen)syncCurrDraft();
   }
 
   /* ---------- eventos ---------- */
@@ -2147,7 +2257,7 @@ window.GeradorCurriculumBundle = {"catalog":{"schemaVersion":1,"catalogVersion":
       try { window.localStorage.setItem(layoutKey,modo); } catch(err) { /* private mode */ }
       render();
     });
-    $('#sortear').addEventListener('click', function () { cfg.engine = 211; cfg.seed = Math.floor(Math.random() * 1073741823) + 1; if (gerar()) toast('Novas questões sorteadas.'); });
+    $('#sortear').addEventListener('click', function () { if(cfg.engine!==22)cfg.engine = 211; cfg.seed = Math.floor(Math.random() * 1073741823) + 1; if (gerar()) toast('Novas questões sorteadas.'); });
     $('#abas').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       ativa = b.dataset.i === 'G' ? 'G' : +b.dataset.i; pintarAbas();
@@ -2161,7 +2271,7 @@ window.GeradorCurriculumBundle = {"catalog":{"schemaVersion":1,"catalogVersion":
     function abrir() {
       var v = $('#abrir').value.trim(), c = decodeCode(v.indexOf('#') >= 0 ? v.slice(v.indexOf('#')) : v);
       if (!c) { toast('Código inválido. Confira e tente de novo.'); return; }
-      cfg = c; syncControls(); if (gerar()) toast('Prova aberta.');
+      cfg = c; if (gerar()) {syncCurrDraft();toast('Prova aberta.');}
     }
     $('#abrirBtn').addEventListener('click', abrir);
     $('#abrir').addEventListener('keydown', function (e) { if (e.key === 'Enter') abrir(); });
@@ -2216,7 +2326,7 @@ window.GeradorCurriculumBundle = {"catalog":{"schemaVersion":1,"catalogVersion":
     window.addEventListener('afterprint', function () { document.body.dataset.print = ''; });
     window.addEventListener('hashchange', function () {
       var c = decodeCode(location.hash);
-      if (c && encodeCode(c) !== encodeCode(cfg)) { cfg = c; syncControls(); gerar(); }
+      if (c && encodeCode(c) !== encodeCode(cfg)) { cfg = c; if(gerar())syncCurrDraft(); }
     });
 
     /* cadastro opcional */
@@ -2233,7 +2343,8 @@ window.GeradorCurriculumBundle = {"catalog":{"schemaVersion":1,"catalogVersion":
   }
 
   $('#ctaLink').href = CONFIG.CADERNO_URL;
-  buildControls(); syncControls(); bind(); gerar();
+  buildControls(); syncControls(); bind(); bindCurr();
+  if(!gerar()&&cfg.engine===22){cfg=Object.assign({},DEFAULT);gerar();syncCurrDraft();}
 })();
 </script>
 </body>
